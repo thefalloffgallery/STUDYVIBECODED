@@ -14,3 +14,9 @@ main{min-height:72vh;padding:2.8rem 0 3.5rem}.hero{display:grid;grid-template-co
 .simulation input[type=range]{display:block}
 .simulation [data-reading]{font-variant-numeric:tabular-nums}
 .simulation-announcement{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lesson-video-item+.lesson-video-item{border-top:1px solid var(--border);margin-top:.85rem;padding-top:.85rem}
+.lesson-video-item .actions{margin:.5rem 0 .25rem}
+.lesson-video-item .button{text-align:left;overflow-wrap:anywhere}
+.lesson-video h2{scroll-margin-top:1rem}
+.lesson-video-item .button{gap:.45rem}
+.lesson-video-note{font-size:.9rem;margin-top:.5rem}

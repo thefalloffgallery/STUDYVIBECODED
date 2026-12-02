@@ -59,8 +59,8 @@
   }
 
   const examples = lesson => lesson.formulas.map((value, index) => example(value, lesson.equationPractice[index])).join("");
-  function groups(lessons) {
-    return lessons.map((lesson, index) => `<details class="equation-group"${index === 0 ? " open" : ""}>
+  function groups(lessons, openFirst = true) {
+    return lessons.map((lesson, index) => `<details class="equation-group"${openFirst && index === 0 ? " open" : ""}>
       <summary>${escape(lesson.title)} <span class="muted">· ${lesson.formulas.length}
       ${lesson.formulas.length === 1 ? "question" : "questions"}</span></summary>
       ${examples(lesson)}

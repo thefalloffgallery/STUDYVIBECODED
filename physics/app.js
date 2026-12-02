@@ -66,11 +66,17 @@
     const unit = units.find(item => item.id === lesson.unit);
     const siblings = unit.id === "WPH11" ? book.flatMap(group => group.ids.map(id => byId.get(id))) :
       lessons.filter(item => item.unit === unit.id);
-    const next = siblings[siblings.findIndex(item => item.id === lesson.id) + 1];
+    const today = student ? window.studyNavigation?.fromPlan(lesson.id) : null;
+    const next = today ? byId.get(today.next) : siblings[siblings.findIndex(item => item.id === lesson.id) + 1];
+    const back = today ? `<a class="button" href="${today.back}">Back to today’s plan</a>` : "";
+    const backLink = today ? `<a class="lesson-plan-return" href="${today.back}">Back to today’s plan</a>` : "";
+    const nextAction = next ? link("lesson/" + next.id, today ? "Next in today’s plan" : "Next lesson", "button")
+      : today ? "" : link("unit/" + unit.id, "Back to unit", "button");
     const notes = student ? studentNotes(lesson) : window.physicsNotebook.render(lesson, paragraph, escape, lesson.lab ? labCard(lesson.lab) : "");
-    return `<div class="physics-lesson">${link("unit/" + unit.id, unit.title, "crumb")}${notes}
+    return `<div class="physics-lesson"><div class="lesson-breadcrumbs">${link("unit/" + unit.id, unit.title, "crumb")}${backLink}</div>${notes}
+        ${student ? "" : (window.lessonVideo?.(lesson.id) || "")}
         ${window.lessonExams.render(lesson, paragraph)}
-        <div class="physics-lesson-controls"><button type="button" data-complete="${lesson.id}" aria-pressed="${Boolean(state.complete[lesson.id])}">${state.complete[lesson.id] ? "Mark as unfinished" : "Mark complete"}</button>${next ? link("lesson/" + next.id, "Next lesson", "button") : link("unit/" + unit.id, "Back to unit", "button")}</div></div>`;
+        <div class="physics-lesson-controls actions"><button type="button" data-complete="${lesson.id}" aria-pressed="${Boolean(state.complete[lesson.id])}">${state.complete[lesson.id] ? "Mark as unfinished" : "Mark complete"}</button>${nextAction}${back}</div></div>`;
   }
   function studentNotes(lesson) {
     const starter = {
@@ -96,15 +102,16 @@
     ] : lesson.notebook.worked;
     const items = rows => rows.map(row=>`<li>${paragraph(row)}</li>`).join("");
     return header(lesson.unit, lesson.title) +
-      '<div class="exam-jump"><button type="button" data-exam-jump>Go to lesson exam</button></div>' +
+      '<div class="exam-jump actions lesson-toolbar"><button type="button" data-video-jump>Video help</button><button type="button" class="primary" data-exam-jump>Lesson exam</button></div>' +
       '<div class="stack student-physics">' +
       `<section class="panel"><h2>Learn the idea</h2>${starter ? "<p>"+paragraph(starter)+"</p>" : ""}
         ${lesson.teach.map(row=>`<p>${paragraph(row)}</p>`).join("")}</section>` +
       (lesson.terms.length ? `<section class="panel"><h2>Key terms</h2><ul>${items(lesson.terms)}</ul></section>` : "") +
       (equations.length ? '<section class="panel"><h2>Equations and units</h2>' + equations.map(group=>
         `<div class="study-physics-group">${group.title ? "<h3>"+escape(group.title)+"</h3>" : ""}<ul>${items(group.lines)}</ul></div>`).join("") + '</section>' : "") +
-      (worked.length ? '<section class="panel"><h2>Worked examples</h2>' + worked.map(group=>
+      (worked.length ? '<section class="panel lesson-example"><h2>Worked examples</h2>' + worked.map(group=>
         `<div class="study-physics-group">${group.title ? "<h3>"+escape(group.title)+"</h3>" : ""}<ol>${items(group.lines)}</ol></div>`).join("") + '</section>' : "") +
+      (window.lessonVideo?.(lesson.id) || "") +
       (visual?.caption ? `<section class="panel"><h2>${escape(visual.title)}</h2><p>${paragraph(visual.caption)}</p></section>` : "") +
       window.physicsSimulations.card(lesson.id) + (lesson.lab ? labCard(lesson.lab) : "") + '</div>';
   }
@@ -253,7 +260,8 @@
   function render() {
     const [route, id] = (location.hash.slice(1) || "home").split("/");
     document.querySelectorAll("nav a").forEach(anchor => {
-      if (anchor.hash === "#" + route) anchor.setAttribute("aria-current", "page");
+      if (anchor.getAttribute("href") === "#" + route ||
+          (anchor.getAttribute("href") === "#home" && ["lesson","unit"].includes(route))) anchor.setAttribute("aria-current", "page");
       else anchor.removeAttribute("aria-current");
     });
     if (route === "lesson" && byId.has(id)) {

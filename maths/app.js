@@ -84,21 +84,31 @@
   }
   function lessonPage(lesson) {
     const chapter = book.find(item => item.ids.includes(lesson.id));
-    const next = lessons[lessons.indexOf(lesson) + 1];
-    return link("chapter/" + chapter.id, chapter.title, "crumb") + header("WMA11/01 · " + lesson.id.replace("p1-", "").replace("-", "."), lesson.title) +
-      '<div class="exam-jump"><button class="primary" type="button" data-equation-jump>Start equation practice</button><button type="button" data-working-jump>Show exam-style working</button><button type="button" data-exam-jump>Go to lesson exam</button></div>' +
+    const today = student ? window.studyNavigation?.fromPlan(lesson.id) : null;
+    const next = today ? byId.get(today.next) : lessons[lessons.indexOf(lesson) + 1];
+    const back = today ? `<a class="button" href="${today.back}">Back to today’s plan</a>` : "";
+    const backLink = today ? `<a class="lesson-plan-return" href="${today.back}">Back to today’s plan</a>` : "";
+    const nextAction = next ? link("lesson/" + next.id, today ? "Next in today’s plan" : "Next lesson", "button")
+      : today ? "" : link("chapter/" + chapter.id, "Back to chapter", "button");
+    const progress = `<section class="panel lesson-progress"><h2>Your progress</h2><p>${state.complete[lesson.id] ? "You’ve completed this lesson." : "Mark this lesson complete when you can explain the idea and solve the check."}</p>
+      <div class="actions"><button type="button" data-complete="${lesson.id}" aria-pressed="${Boolean(state.complete[lesson.id])}">${state.complete[lesson.id] ? "Mark as unfinished" : "Mark complete"}</button>${nextAction}${back}</div></section>`;
+    const toolbar = student
+      ? '<div class="exam-jump lesson-toolbar"><button type="button" data-video-jump>Video help</button><button type="button" class="primary" data-exam-jump>Lesson exam</button></div>'
+      : '<div class="exam-jump"><button type="button" data-video-jump>Video help</button><button type="button" data-equation-jump>Start equation practice</button><button type="button" data-working-jump>Show exam-style working</button><button type="button" data-exam-jump>Go to lesson exam</button></div>';
+    return '<div class="lesson-breadcrumbs">' + link("chapter/" + chapter.id, chapter.title, "crumb") + backLink + '</div>' +
+      header("WMA11/01 · " + lesson.id.replace("p1-", "").replace("-", "."), lesson.title) + toolbar +
       `<div class="lesson-layout"><div class="stack"><section class="panel"><h2>Learn the idea</h2>${lesson.teach.map(text => `<p>${paragraph(text)}</p>`).join("")}</section>
-        ${equationPanel(lesson)}
         ${lesson.example?.length
-        ? `<section class="panel"><h2>Worked example</h2><p>${paragraph(lesson.example[0])}</p><ol>${lesson.example.slice(1).map(text => `<li>${paragraph(text)}</li>`).join("")}</ol></section>` : ""}
+        ? `<section class="panel lesson-example"><h2>Worked example</h2><p>${paragraph(lesson.example[0])}</p><ol>${lesson.example.slice(1).map(text => `<li>${paragraph(text)}</li>`).join("")}</ol></section>` : ""}
+        ${window.lessonVideo?.(lesson.id) || ""}
+        ${equationPanel(lesson)}
         ${examWorking(lesson.examMethod)}
         ${lesson.extension ? `<section class="panel"><h2>Try another problem</h2><p>${paragraph(lesson.extension.prompt)}</p><details><summary>Check the method</summary><p>${paragraph(lesson.extension.solution)}</p></details></section>` : ""}
         ${lesson.bridge ? `<section class="panel" id="exam-bridge"><p class="eyebrow">Link two methods</p><h2>${escape(lesson.bridge.title)}</h2><ol>${lesson.bridge.steps.map(text => `<li>${paragraph(text)}</li>`).join("")}</ol></section>${checkCard(lesson, "bridge")}` : ""}
-        ${window.lessonExams.render(lesson, paragraph)}</div>
+        ${window.lessonExams.render(lesson, paragraph)}${student ? progress : ""}</div>
         <aside class="stack">
         ${lesson.terms?.length ? `<section class="panel"><h2>Key terms</h2><ul>${lesson.terms.map(text => `<li>${paragraph(text)}</li>`).join("")}</ul></section>` : ""}
-        <section class="panel"><h2>Your progress</h2><p>${state.complete[lesson.id] ? "You’ve completed this lesson." : "Mark this lesson complete when you can explain the idea and solve the check."}</p>
-        <div class="actions"><button type="button" data-complete="${lesson.id}" aria-pressed="${Boolean(state.complete[lesson.id])}">${state.complete[lesson.id] ? "Mark as unfinished" : "Mark complete"}</button>${next ? link("lesson/" + next.id, "Next lesson", "button") : link("chapter/" + chapter.id, "Back to chapter", "button")}</div></section></aside></div>`;
+        ${student ? "" : progress}</aside></div>`;
   }
   function plan() {
     if (student) return header("WMA11/01", "11-day study plan") +
@@ -149,7 +159,8 @@
   function render() {
     const [route, id] = (location.hash.slice(1) || "home").split("/");
     document.querySelectorAll("nav a").forEach(anchor => {
-      if (anchor.hash === "#" + route) anchor.setAttribute("aria-current", "page");
+      if (anchor.getAttribute("href") === "#" + route ||
+          (anchor.getAttribute("href") === "#home" && ["lesson","chapter","unit"].includes(route))) anchor.setAttribute("aria-current", "page");
       else anchor.removeAttribute("aria-current");
     });
     if (route === "lesson" && byId.has(id)) {
@@ -254,7 +265,7 @@
   });
   window.addEventListener("hashchange", () => {
     if (location.hash === "#main") { main.focus(); return; }
-    render(); window.scrollTo(0, 0); main.focus();
+    render(); window.scrollTo(0, 0); main.focus({preventScroll:true});
   });
   document.querySelector(".skip").addEventListener("click", event => {
     event.preventDefault();

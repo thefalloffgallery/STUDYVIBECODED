@@ -9,7 +9,7 @@
   const student = document.body.hasAttribute("data-student");
   const key = "edexcel-study-hub-practice-v1" + (subjectOnly ? "-" + subjectOnly : "");
   const settings = { subject: subjectOnly || "both", mode: "all", format: "mixed", size: 6, lesson: "" };
-  const blank = { settings, latest: {}, paperScores: {}, round: null };
+  const blank = { settings, latest: {}, paperScores: {}, round: null, fullExams: {} };
   let state = blank;
   try {
     const saved = JSON.parse(localStorage.getItem(key));
@@ -17,6 +17,7 @@
   } catch {}
   const params = new URLSearchParams(location.search);
   const requested = params.get("subject");
+  const reviewRequested = student && params.get("mode") === "review";
   if (subjectOnly) {
     state.settings.subject = subjectOnly;
   } else if (requested === "maths" || requested === "physics") {
@@ -38,6 +39,11 @@
   let timer;
 
   function save() {
+    if (state.round?.fullExam && state.round.finished) {
+      const subjects = new Set(state.round.ids.map(id=>questionById.get(id)?.subject));
+      const subject = subjects.size === 1 ? [...subjects][0] : "both";
+      state.fullExams[subject] = state.round;
+    }
     try { localStorage.setItem(key, JSON.stringify(state)); } catch {}
   }
   const titleOf = { both: "Physics and Maths", physics: "Physics", maths: "Maths" };
@@ -90,7 +96,9 @@
         : "Keep practising after the lessons. Check your work, review mistakes and see which topics to revisit.") + '</p></div>' +
       '<aside class="hero-aside"><h2>Your checked work</h2><p>' + checked + ' questions checked · ' + mistakeCount +
       ' to revisit</p><div class="phase-actions"><button type="button" data-action="stats">Topic progress</button>' +
-      '<button type="button" data-action="mistakes"' + (mistakeCount ? '' : ' disabled') + '>Redo mistakes</button></div></aside></section>';
+      '<button type="button" data-action="mistakes"' + (mistakeCount ? '' : ' disabled') + '>Redo mistakes</button>' +
+      (state.fullExams[subject] ? '<button type="button" data-action="saved-exam">Review submitted exam</button>' : '') +
+      '</div></aside></section>';
     const modes = '<fieldset class="mode-grid"><legend>Choose a practice mode</legend>' + modeRows.map(([id, label, detail]) =>
       '<label class="mode-choice"><input type="radio" name="mode" value="' + id + '"' + (id === mode ? ' checked' : '') +
       '><span><strong>' + label + '</strong><small>' + detail + '</small></span></label>').join("") + '</fieldset>';
@@ -165,6 +173,22 @@
     return answer !== undefined && String(answer).trim() !== "";
   }
   function completeRound() { return active()?.ids.every(id => Object.hasOwn(active().marked,id)); }
+  function lockedRound() {
+    return active() && !completeRound() && !(active().fullExam && active().finished);
+  }
+  function openSavedExam() {
+    const report = state.fullExams[state.settings.subject];
+    if (!report || (lockedRound() && active() !== report)) {
+      if (page !== "setup") show("setup");
+      main.querySelector("[data-setup-message]").textContent = report
+        ? "Finish or discard your current round before opening this exam."
+        : "There’s no submitted exam for this subject yet. Open Day 10 to take it.";
+      return;
+    }
+    state.round = report;
+    index = report.index || 0;
+    save(); show("report");
+  }
   function missed() {
     return Object.entries(state.latest).filter(([id, attempt]) =>
       questionById.has(id) && matches(attempt) && attempt.earned < attempt.max)
@@ -239,7 +263,7 @@
     return freshQuestions(usable,Number(size));
   }
   function start(action) {
-    if (active() && !completeRound()) {
+    if (lockedRound()) {
       if (page !== "setup") show("setup");
       const message = main.querySelector("[data-setup-message]");
       if (message) message.textContent = "Resume or discard your unfinished round before starting another.";
@@ -488,7 +512,14 @@
     if (!button) return;
     if (button.hasAttribute("data-question-index")) {
       index=Number(button.dataset.questionIndex);
-      active().index=index; editing=null; save(); show("round"); return;
+      active().index=index; editing=null; save(); show("round");
+      const prompt = main.querySelector(".question-copy");
+      if (prompt) {
+        prompt.setAttribute("tabindex","-1");
+        prompt.scrollIntoView({block:"center"});
+        prompt.focus({preventScroll:true});
+      }
+      return;
     }
     const action=button.dataset.action;
     if (["start","mistakes","past-shuffle"].includes(action)) { start(action); return; }
@@ -501,6 +532,7 @@
       return;
     }
     if (action==="report") { show("report"); return; }
+    if (action==="saved-exam") { openSavedExam(); return; }
     if (action==="edit-mark" || action==="cancel-mark") {
       editing=action==="edit-mark" ? current().id : null; render();
       main.querySelector(editing ? '[name="score"], [name="rubric"]' : '[data-action="edit-mark"]')?.focus();
@@ -516,4 +548,5 @@
     }
   });
   render();
+  if (reviewRequested) openSavedExam();
 })();

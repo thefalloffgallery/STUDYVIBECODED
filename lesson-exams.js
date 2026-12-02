@@ -86,7 +86,8 @@
         (correct ? "Correct." : "Incorrect.") + " Correct choice: " + renderText(question.choices[question.answer]) + '</p>' +
         '<ol class="exam-steps" aria-live="polite">' + question.steps.map(step => '<li hidden>' + renderText(step) + '</li>').join("") +
         '</ol><div class="actions"><button type="button" data-step-next>Reveal first step</button>' +
-        '<button type="button" data-step-all>Show all steps</button></div>';
+        '<button type="button" data-step-all>Show all steps</button></div>' +
+        '<p class="muted" data-step-complete tabindex="-1" hidden>All steps revealed.</p>';
       return sum + Number(correct);
     }, 0);
     if (!guided && (!Number.isInteger(best[lessonId]) || score > best[lessonId])) {
@@ -107,6 +108,7 @@
     status.textContent = guided ? "Guided attempt: " + score + "/" + paper.length + ". Best score uses independent attempts."
       : "You scored " + score + "/" + paper.length + ". " +
         (isMaths && score === paper.length ? "Try a new set to check you can do it again." : "Open the tutor’s working under any question.");
+    status.scrollIntoView({block:"center"});
     status.focus({preventScroll: true});
   });
 
@@ -155,9 +157,16 @@
     else if (remaining[0]) remaining[0].hidden = false;
     const next = result.querySelector("[data-step-next]");
     const finished = !result.querySelector(".exam-steps li[hidden]");
-    next.textContent = finished ? "All steps revealed" : "Reveal next step";
-    next.disabled = finished;
-    result.querySelector("[data-step-all]").disabled = finished;
+    next.textContent = "Reveal next step";
+    if (finished) {
+      next.hidden = result.querySelector("[data-step-all]").hidden = true;
+      const complete = result.querySelector("[data-step-complete]");
+      complete.hidden = false;
+      if (remaining[0]) {
+        remaining[0].setAttribute("tabindex","-1");
+        remaining[0].focus();
+      } else complete.focus({preventScroll:true});
+    }
   });
 
   window.lessonExams = { render };

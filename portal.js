@@ -22,6 +22,11 @@
     maths: ["October 2024 mark scheme", sources.maths + "wma11-01-rms-20250116.pdf"],
   };
   const study = (subject, mode, label) => [label, `finished.html?subject=${subject}&mode=${mode}`];
+  function plannedUrl(url, mode, day, ids) {
+    return student && url.includes("#lesson/")
+      ? url.replace("#lesson/", `?day=${day}&mode=${mode}&lessons=${ids.join(",")}#lesson/`)
+      : url;
+  }
   const block = (subject, title, minutes, work, lessons = [], resources = []) => (
     { subject, title, minutes, work, lessonIds:lessons.map(([, id]) => id),
       links: [...lessons.map(([title, id]) => [title, courseLink(subject, id)]), ...resources] }
@@ -73,10 +78,10 @@
      m(student ? "Timed WMA11 practice exam" : "Timed WMA11 past paper", 90, "Show your working on paper or type it into the answer box. Open the marking when you finish.",
       [], student ? [study("maths","exam","Start the Maths practice exam")] : [exam.maths])],
     [p("Mark and repair Physics gaps", 60, "Use the worked solutions to check your exam. Redo two weak questions, then explain each error in one sentence.",
-      [], [student ? study("physics","all","Topic progress and practice") : marks.physics, ["Guided Physics checks","physics/index.html#practice/WPH11"]]),
+      [], [student ? study("physics","review","Review your Physics exam") : marks.physics, ["Guided Physics checks","physics/index.html#practice/WPH11"]]),
      m("Mark and repair Maths gaps", 60, "Separate arithmetic slips from missing methods. Redo each missed method without the solution, then try it with changed numbers.",
       [["Solving inequalities","p1-1-9"],["Triangle rules","p1-3-1"],["Tangents and normals","p1-4-3"],["Finding curves","p1-5-2"]],
-      [student ? study("maths","all","Topic progress and practice") : marks.maths, ["My mistake review","maths/index.html#review"],["Problem coach","maths/index.html#coach"]])],
+      [student ? study("maths","review","Review your Maths exam") : marks.maths, ["My mistake review","maths/index.html#review"],["Problem coach","maths/index.html#coach"]])],
   ];
   let state = { mode: "both", day: 1, done: {}, times: {} };
   try { state = { ...state, ...(JSON.parse(localStorage.getItem(key) || "{}")) }; } catch {}
@@ -87,26 +92,31 @@
   const href = (url, text, css = "") => `<a href="${pathFor(url)}" class="${css}">${text}</a>`;
   function home() {
     return `<section class="hero home-hero"><div><p class="eyebrow">Edexcel IAL · WPH11 and WMA11/01</p><h1>${student ? "Student study room" : "What are you studying today?"}</h1>
-      <p class="lead">Choose a subject to see today’s lessons and practice. Choose both for separate study blocks and a break.</p>
+      <p class="lead">${student ? "An 11-day plan for Mechanics and Materials and Pure Maths 1." :
+        "Choose a subject to see today’s lessons and practice. Choose both for separate study blocks and a break."}</p>
       <div class="choices">${Object.entries(labels).map(([mode,label]) => `<a class="button choice ${mode === "both" ? "primary" : ""}" href="#plan/${mode}">${label}<span>${mode === "both" ? "Split today’s time" : "Plan today’s session"}</span></a>`).join("")}</div></div>
-      <aside class="hero-aside"><h2>11-day exam plan</h2><p>Prepare for WPH11 Mechanics and Materials and WMA11 Pure Maths 1. Use the full Physics library for the other five units.</p>
-      ${href("#plan/" + state.mode + "/" + state.day,"Continue your plan","button")}</aside></section>
-      ${student ? '<section class="panel section"><h2>How to study each day</h2><ol><li>Open the first lesson. Read the key terms and follow the worked example.</li><li>Try the practice on your own. Use the worked steps if you get stuck.</li><li>Mark the lesson exam, then retry the question you missed before moving on.</li></ol></section>' : ""}
+      <aside class="hero-aside"><h2>${student ? "Your study plan" : "11-day exam plan"}</h2>
+      ${student ? "<p>Day " + state.day + " · " + labels[state.mode] + "</p>" : "<p>Prepare for WPH11 Mechanics and Materials and WMA11 Pure Maths 1. Use the full Physics library for the other five units.</p>"}
+      ${href("#plan/" + state.mode + "/" + state.day,"Continue your plan","button primary")}
+      ${student ? href("#coverage","Paper 1 syllabus","coverage-shortcut") : ""}</aside></section>
       <section class="section"><h2>Browse the courses</h2><div class="subject-grid">
       <a class="unit-card" href="physics/index.html"><span class="code">WPH11–WPH16</span><h3>Physics Study Room</h3><span class="muted">${student ? "72 lessons, guided questions, practical skills and interactive simulations." : "72 lessons, guided questions, practical skills and printable notes."}</span></a>
       <a class="unit-card" href="maths/index.html"><span class="code">WMA11/01</span><h3>Pure Maths 1 Study Room</h3><span class="muted">22 lessons, 8 mixed-method examples, a graph explorer and a problem coach.</span></a>
       </div></section>
-      <section class="section"><h2>Check Paper 1 coverage</h2><div class="resources">${href("#coverage","Open the Physics and Maths syllabus checklists","button")}</div></section>`;
+      ${student ? '<details class="panel section"><summary>How to study each day</summary><ol><li>Read the lesson and follow the worked example.</li><li>Try a practice question on your own.</li><li>Mark the lesson exam and retry any mistakes.</li></ol></details>' :
+        '<section class="section"><h2>Check Paper 1 coverage</h2><div class="resources">'+href("#coverage","Open the Physics and Maths syllabus checklists","button")+'</div></section>'}`;
   }
   function coverage() {
     const panels = [
       ["physics", "WPH11/01 · Mechanics and Materials", "https://qualifications.pearson.com/content/dam/pdf/International%20Advanced%20Level/Physics/2018/Specification%20and%20Sample%20Assessment/9781446957783_IAL_Physics_Iss3.pdf#page=20"],
       ["maths", "WMA11/01 · Pure Maths 1", "https://qualifications.pearson.com/content/dam/pdf/International%20Advanced%20Level/Mathematics/2018/Specification-and-Sample-Assessment/international-a-level-maths-spec.pdf#page=20"]
     ];
-    const visible = panels.filter(([subject]) => !subjectOnly || subject === subjectOnly);
+    const selected = (location.hash.split("/")[1] || "");
+    const visible = panels.filter(([subject]) => subjectOnly ? subject === subjectOnly : !student || subject === (selected === "maths" ? "maths" : "physics"));
     return `<header class="page-head"><p class="eyebrow">Pearson Edexcel IAL</p><h1>Paper 1 syllabus ${subjectOnly ? "checklist" : "checklists"}</h1><p class="lead">Open a syllabus point to study the matching lesson. ${student ? "Use the practice exams for longer answers." : "Use the past papers to practise drawing and longer answers."}</p></header>
-      <div class="${subjectOnly ? "" : "subject-grid"}">${visible.map(([subject,title,source]) => `<section class="panel" data-coverage="${subject}"><h2>${title}</h2>${student ? "" : "<p>"+href(source,"Pearson specification")+"</p>"}<ol class="coverage-list">${window.paperCoverage[subject].map(([code,label,...ids]) => `<li><span class="coverage-code">${code}</span><span>${href(courseLink(subject,ids[0]),label)}${ids[1] ? " · " + href(courseLink(subject,ids[1]),"More practice") : ""}</span></li>`).join("")}</ol></section>`).join("")}</div>
-      ${subjectOnly === "maths" ? "" : `<section class="panel section"><h2>Physics exam skills</h2><p>Review ${href(courseLink("physics","measurement-resolution-and-data-quality"),"measurements and units")}, ${href(courseLink("physics","practical-uncertainties"),"uncertainty and repeats")} and ${href(courseLink("physics","processing-results-and-linearising"),"graphs and data analysis")} alongside the three Unit 1 core practicals.</p></section>`}`;
+      ${student ? '<nav class="mode-tabs coverage-tabs" aria-label="Syllabus subject">'+panels.map(([subject])=>'<a class="button '+(visible[0][0]===subject?"primary":"")+'" href="#coverage/'+subject+'">'+labels[subject]+'</a>').join("")+'</nav>' : ""}
+      <div class="${subjectOnly || student ? "" : "subject-grid"}">${visible.map(([subject,title,source]) => `<section class="panel" data-coverage="${subject}"><h2>${title}</h2>${student ? "" : "<p>"+href(source,"Pearson specification")+"</p>"}<ol class="coverage-list">${window.paperCoverage[subject].map(([code,label,...ids]) => `<li><span class="coverage-code">${code}</span><span>${href(courseLink(subject,ids[0]),label)}${ids[1] ? " · " + href(courseLink(subject,ids[1]),"More practice") : ""}</span></li>`).join("")}</ol></section>`).join("")}</div>
+      ${visible.some(([subject])=>subject==="physics") ? `<section class="panel section"><h2>Physics exam skills</h2><p>Review ${href(courseLink("physics","measurement-resolution-and-data-quality"),"measurements and units")}, ${href(courseLink("physics","practical-uncertainties"),"uncertainty and repeats")} and ${href(courseLink("physics","processing-results-and-linearising"),"graphs and data analysis")} alongside the three Unit 1 core practicals.</p></section>` : ""}`;
   }
   function timeLabel(start, elapsed, minutes) {
     if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(start || "")) return `${duration(minutes)} · starts ${elapsed ? duration(elapsed) + " in" : "when you begin"}`;
@@ -125,24 +135,28 @@
     const completed = days.filter((_,index) => isDone(index+1,mode)).length;
     let elapsed = 0;
     const cards = visible.map(item => {
-      const timing = timeLabel(startTime,elapsed,item.minutes);
+      const startsAfter = elapsed;
+      const timing = timeLabel(startTime,startsAfter,item.minutes);
       elapsed += item.minutes + rest;
       const equations = item.subject === "maths" ? item.lessonIds.map(id => mathsLessons.get(id)).filter(Boolean) : [];
-      return `<article class="panel study-block"><p class="eyebrow">${labels[item.subject]} · ${timing}</p><h3>${item.title}</h3><p>${item.work}</p>
-        <ul>${item.links.map(([title,url]) => `<li>${href(url,title,"study-link")}</li>`).join("")}</ul>
+      return `<article class="panel study-block"><p class="eyebrow">${labels[item.subject]} · <span data-plan-timing data-elapsed="${startsAfter}" data-minutes="${item.minutes}">${timing}</span></p><h3>${item.title}</h3><p>${item.work}</p>
+        <ul>${item.links.map(([title,url],index) => `<li>${href(plannedUrl(url,mode,day,item.lessonIds),
+          student ? mathsLessons.get(item.lessonIds[index])?.title || title : title,"study-link")}</li>`).join("")}</ul>
         ${equations.length ? `<section class="plan-equations" data-plan-equations><h4>Equation practice for today</h4>
-        ${window.studyEquations.groups(equations)}</section>` : ""}
+        ${window.studyEquations.groups(equations,!student)}</section>` : ""}
         <label><input type="checkbox" data-subject="${item.subject}" ${state.done[`${day}/${item.subject}`] ? "checked" : ""}>Mark ${labels[item.subject]} done for day ${day}</label></article>`;
     }).join("");
-    return `<div class="planner-head"><header class="page-head"><p class="eyebrow">Your revision schedule</p><h1>11-day study plan</h1>
+    const first = visible.find(item => item.lessonIds.length);
+    return `<div class="planner-head"><header class="page-head"><h1>11-day study plan</h1>
        <p class="lead scope">${subjectOnly ? courseName + "." : "WPH11 Mechanics and Materials and WMA11 Pure Maths 1. You can change your subject choice any day."}</p></header>
        ${subjectOnly ? "" : `<nav class="mode-tabs" aria-label="Subject plan">${Object.entries(labels).map(([key,label]) => `<a href="#plan/${key}/${day}" class="button ${key===mode ? "primary" : ""}" ${key===mode ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav>`}</div>
+       ${student && first ? '<div class="plan-start">'+href(plannedUrl(first.links[0][1],mode,day,first.lessonIds),"Start today’s first lesson","button primary")+'</div>' : ""}
        <p class="muted" data-plan-progress>${completed} of 11 days complete for ${labels[mode]}</p>
        <nav aria-label="Choose a study day"><ol class="day-picker">${days.map((_,index) => {
          const number=index+1;
          return `<li><a class="button ${day===number ? "primary" : ""} ${isDone(number,mode) ? "finished" : ""}" href="#plan/${mode}/${number}" data-plan-day="${number}" aria-label="Day ${number}${isDone(number,mode) ? ", complete" : ""}" ${day===number ? 'aria-current="step"' : ""}>${number}</a></li>`;
        }).join("")}</ol></nav>
-       <section class="panel"><div class="plan-overview"><div><p class="eyebrow">Day ${day}</p><h2>${duration(total)} total</h2><p class="muted">${rest ? (startTime ? `Break between subjects · ${timeLabel(startTime, visible[0].minutes, rest)}` : `Includes a ${rest}-minute break between subjects.`) : "One study block today."}</p></div>
+       <section class="panel"><div class="plan-overview"><div><p class="eyebrow">Day ${day}</p><h2>${duration(total)} total</h2><p class="muted" ${rest ? `data-plan-break data-elapsed="${visible[0].minutes}" data-minutes="${rest}"` : ""}>${rest ? (startTime ? `Break between subjects · ${timeLabel(startTime, visible[0].minutes, rest)}` : `Includes a ${rest}-minute break between subjects.`) : "One study block today."}</p></div>
        <label class="time-field">Start time (optional) <input type="time" data-start value="${startTime}"></label></div></section>
        ${student && day<10 ? '<p class="muted">For each lesson, read the example, try a question and mark the lesson exam before ticking the day complete.</p>' : ""}
        <div class="blocks">${cards}</div>
@@ -150,6 +164,12 @@
   }
   function render() {
     const [route, requested, selection] = (location.hash.slice(1) || "home").split("/");
+    if (student) {
+      document.querySelectorAll('header .top-inner nav a').forEach(anchor=>{
+        if (anchor.getAttribute("href") === (route === "plan" ? "#plan" : "#home")) anchor.setAttribute("aria-current","page");
+        else anchor.removeAttribute("aria-current");
+      });
+    }
     if (route === "plan" || (subjectOnly && route !== "coverage")) {
       const mode = subjectOnly || (Object.hasOwn(labels,requested) ? requested : (Object.hasOwn(labels,state.mode) ? state.mode : "both"));
       const day = /^(?:[1-9]|1[01])$/.test(selection || "") ? Number(selection) : state.day;
@@ -173,10 +193,17 @@
       const input = event.target;
       const value = input.value;
       state.times[state.day] = value;
-      save(); render(); root.querySelector("[data-start]").focus();
+      save();
+      root.querySelectorAll("[data-plan-timing]").forEach(el=>{
+        el.textContent=timeLabel(value,Number(el.dataset.elapsed),Number(el.dataset.minutes));
+      });
+      const breakLabel=root.querySelector("[data-plan-break]");
+      if(breakLabel) breakLabel.textContent=value
+        ? "Break between subjects · "+timeLabel(value,Number(breakLabel.dataset.elapsed),Number(breakLabel.dataset.minutes))
+        : "Includes a "+breakLabel.dataset.minutes+"-minute break between subjects.";
     }
   });
   document.querySelector(".skip").addEventListener("click", event => { event.preventDefault(); root.focus(); });
-  window.addEventListener("hashchange", () => { render(); window.scrollTo(0,0); root.focus(); });
+  window.addEventListener("hashchange", () => { render(); window.scrollTo(0,0); root.focus({preventScroll:true}); });
   render();
 })();
