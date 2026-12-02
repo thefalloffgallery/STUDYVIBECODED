@@ -5,8 +5,9 @@
   const questionById = new Map(questions.map(item => [item.id, item]));
   const paperById = new Map(papers.map(item => [item.id, item]));
   const main = document.querySelector("main");
-  const key = "edexcel-study-hub-practice-v1";
-  const settings = { subject: "both", mode: "all", format: "mixed", size: 6, lesson: "" };
+  const subjectOnly = document.body.dataset.subject;
+  const key = "edexcel-study-hub-practice-v1" + (subjectOnly ? "-" + subjectOnly : "");
+  const settings = { subject: subjectOnly || "both", mode: "all", format: "mixed", size: 6, lesson: "" };
   const blank = { settings, latest: {}, paperScores: {}, round: null };
   let state = blank;
   try {
@@ -14,7 +15,9 @@
     if (saved) state = { ...blank, ...saved, settings: { ...settings, ...saved.settings } };
   } catch {}
   const requested = new URLSearchParams(location.search).get("subject");
-  if (requested === "maths" || requested === "physics") {
+  if (subjectOnly) {
+    state.settings.subject = subjectOnly;
+  } else if (requested === "maths" || requested === "physics") {
     state.settings.subject = requested;
     save();
     try { history.replaceState(null, "", "finished.html"); } catch {}
@@ -60,6 +63,11 @@
     return rows.map(([value, label]) => '<option value="' + escape(value) + '"' +
       (String(chosen) === String(value) ? ' selected' : '') + '>' + escape(label) + '</option>').join("");
   }
+  function subjectFilter(chosen) {
+    if (subjectOnly) return "";
+    return '<label>Subject<select data-setting="subject">' +
+      options([["both","Both subjects"],["physics","Physics"],["maths","Maths"]],chosen) + '</select></label>';
+  }
   function setup() {
     const { subject, mode, format, size, lesson } = state.settings;
     const lessonChoices = lessons.filter(matches);
@@ -73,8 +81,7 @@
     const modes = '<fieldset class="mode-grid"><legend>Choose a practice mode</legend>' + modeRows.map(([id, label, detail]) =>
       '<label class="mode-choice"><input type="radio" name="mode" value="' + id + '"' + (id === mode ? ' checked' : '') +
       '><span><strong>' + label + '</strong><small>' + detail + '</small></span></label>').join("") + '</fieldset>';
-    const filter = '<div class="filters"><label>Subject<select data-setting="subject">' +
-      options([["both","Both subjects"],["physics","Physics"],["maths","Maths"]], subject) + '</select></label>' +
+    const filter = '<div class="filters">' + subjectFilter(subject) +
       (mode === "lesson" ? '<label>Lesson<select data-setting="lesson">' +
         options(lessonChoices.map(item => [item.id,item.unit + " · " + item.title]), lesson || lessonChoices[0]?.id) + '</select></label>' : '') +
       (mode === "all" || mode === "lesson" ? '<label>Question type<select data-setting="format">' +
@@ -346,15 +353,14 @@
       rows.map(row => {
         const lesson = lessonById.get(row.lesson), percent = portion(row.score,row.max);
         const label = row.seen < 3 ? "Try more questions" : percent >= 80 ? "Going well" : percent < 70 ? "Revisit this topic" : "Keep practising";
-        return '<tr><td>' + href(lesson.subject + "/index.html#" + progressId(lesson),lesson.title) +
+        return '<tr><td>' + href((subjectOnly ? "" : lesson.subject + "/") + "index.html#" + progressId(lesson),lesson.title) +
           '<br><small>' + row.seen + (row.seen === 1 ? ' question' : ' questions') + '</small></td><td>' + row.score + '/' + row.max + '</td><td class="' +
           (row.seen >= 3 && percent >= 80 ? "result-good" : row.seen >= 3 && percent < 70 ? "result-focus" : "") + '">' + label + '</td></tr>';
       }).join("") + '</tbody></table>' : '<p>Answer a few questions to see your topic results here.</p>';
     const full = papers.filter(matches).filter(item => state.paperScores[item.id]);
     return heading("Progress", "Topic progress", "These results use your latest mark on each question. Topics with fewer than three checked questions need more practice before you can judge them.") +
       '<section class="panel"><div class="section-heading"><h2>' + titleOf[state.settings.subject] + '</h2>' +
-      '<label>Subject <select data-setting="subject">' + options([["both","Both subjects"],["physics","Physics"],["maths","Maths"]],state.settings.subject) +
-      '</select></label></div>' + card +
+      subjectFilter(state.settings.subject) + '</div>' + card +
       '<div class="phase-actions"><button class="primary" type="button" data-action="mistakes"' +
       (missed().length ? '' : ' disabled') + '>Redo mistakes</button><button type="button" data-action="setup">Practice menu</button></div>' +
       (full.length ? '<h2 class="section">Saved full-paper scores</h2><ul>' + full.map(item =>

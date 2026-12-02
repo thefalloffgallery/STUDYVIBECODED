@@ -1,13 +1,16 @@
 (() => {
   "use strict";
   const root = document.querySelector("main");
-  const key = "edexcel-two-subjects-plan-v1";
+  const subjectOnly = document.body.dataset.subject;
+  const courseName = subjectOnly === "physics" ? "WPH11 Mechanics and Materials" : "WMA11 Pure Maths 1";
+  const key = "edexcel-two-subjects-plan-v1" + (subjectOnly ? "-" + subjectOnly : "");
   const labels = { physics: "Physics", maths: "Maths", both: "Both subjects" };
   const sources = {
     physics: "https://qualifications.pearson.com/content/dam/pdf/International-Advanced-Level/Physics/2018/Exam-materials/",
     maths: "https://qualifications.pearson.com/content/dam/pdf/International-Advanced-Level/Mathematics/2018/Exam-materials/",
   };
-  const courseLink = (subject, id = "") => `${subject}/index.html${id ? "#lesson/" + id : ""}`;
+  const courseLink = (subject, id = "") => `${subjectOnly ? "" : subject + "/"}index.html${id ? "#lesson/" + id : ""}`;
+  const pathFor = url => subjectOnly && url.startsWith(subjectOnly + "/") ? url.slice(subjectOnly.length + 1) : url;
   const exam = {
     physics: ["October 2024 question paper", sources.physics + "wph11-01-que-20241011.pdf"],
     maths: ["October 2024 question paper", sources.maths + "wma11-01-que-20241010.pdf"],
@@ -71,7 +74,7 @@
   const needed = mode => mode === "both" ? ["physics", "maths"] : [mode];
   const isDone = (day, mode) => needed(mode).every(subject => state.done[`${day}/${subject}`]);
   const duration = minutes => minutes < 60 ? `${minutes} min` : `${Math.floor(minutes/60)} h${minutes%60 ? " " + minutes%60 + " min" : ""}`;
-  const href = (url, text, css = "") => `<a href="${url}" class="${css}">${text}</a>`;
+  const href = (url, text, css = "") => `<a href="${pathFor(url)}" class="${css}">${text}</a>`;
   function home() {
     return `<section class="hero home-hero"><div><p class="eyebrow">Edexcel IAL · WPH11–WPH16 and WMA11/01</p><h1>What are you studying today?</h1>
       <p class="lead">Choose a subject to see today’s lessons and practice. Choose both for separate study blocks and a break.</p>
@@ -89,9 +92,10 @@
       ["physics", "WPH11/01 · Mechanics and Materials", "https://qualifications.pearson.com/content/dam/pdf/International%20Advanced%20Level/Physics/2018/Specification%20and%20Sample%20Assessment/9781446957783_IAL_Physics_Iss3.pdf#page=20"],
       ["maths", "WMA11/01 · Pure Maths 1", "https://qualifications.pearson.com/content/dam/pdf/International%20Advanced%20Level/Mathematics/2018/Specification-and-Sample-Assessment/international-a-level-maths-spec.pdf#page=20"]
     ];
-    return `<header class="page-head"><p class="eyebrow">Pearson Edexcel IAL</p><h1>Paper 1 syllabus checklists</h1><p class="lead">Open a syllabus point to study the matching lesson. Use the past papers to practise drawing and longer answers.</p></header>
-      <div class="subject-grid">${panels.map(([subject,title,source]) => `<section class="panel" data-coverage="${subject}"><h2>${title}</h2><p>${href(source,"Pearson specification")}</p><ol class="coverage-list">${window.paperCoverage[subject].map(([code,label,...ids]) => `<li><span class="coverage-code">${code}</span><span>${href(courseLink(subject,ids[0]),label)}${ids[1] ? " · " + href(courseLink(subject,ids[1]),"More practice") : ""}</span></li>`).join("")}</ol></section>`).join("")}</div>
-      <section class="panel section"><h2>Physics exam skills</h2><p>Review ${href(courseLink("physics","measurement-resolution-and-data-quality"),"measurements and units")}, ${href(courseLink("physics","practical-uncertainties"),"uncertainty and repeats")} and ${href(courseLink("physics","processing-results-and-linearising"),"graphs and data analysis")} alongside the three Unit 1 core practicals.</p></section>`;
+    const visible = panels.filter(([subject]) => !subjectOnly || subject === subjectOnly);
+    return `<header class="page-head"><p class="eyebrow">Pearson Edexcel IAL</p><h1>Paper 1 syllabus ${subjectOnly ? "checklist" : "checklists"}</h1><p class="lead">Open a syllabus point to study the matching lesson. Use the past papers to practise drawing and longer answers.</p></header>
+      <div class="${subjectOnly ? "" : "subject-grid"}">${visible.map(([subject,title,source]) => `<section class="panel" data-coverage="${subject}"><h2>${title}</h2><p>${href(source,"Pearson specification")}</p><ol class="coverage-list">${window.paperCoverage[subject].map(([code,label,...ids]) => `<li><span class="coverage-code">${code}</span><span>${href(courseLink(subject,ids[0]),label)}${ids[1] ? " · " + href(courseLink(subject,ids[1]),"More practice") : ""}</span></li>`).join("")}</ol></section>`).join("")}</div>
+      ${subjectOnly === "maths" ? "" : `<section class="panel section"><h2>Physics exam skills</h2><p>Review ${href(courseLink("physics","measurement-resolution-and-data-quality"),"measurements and units")}, ${href(courseLink("physics","practical-uncertainties"),"uncertainty and repeats")} and ${href(courseLink("physics","processing-results-and-linearising"),"graphs and data analysis")} alongside the three Unit 1 core practicals.</p></section>`}`;
   }
   function timeLabel(start, elapsed, minutes) {
     if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(start || "")) return `${duration(minutes)} · starts ${elapsed ? duration(elapsed) + " in" : "when you begin"}`;
@@ -117,8 +121,8 @@
         <label><input type="checkbox" data-subject="${item.subject}" ${state.done[`${day}/${item.subject}`] ? "checked" : ""}>Mark ${labels[item.subject]} done for day ${day}</label></article>`;
     }).join("");
     return `<div class="planner-head"><header class="page-head"><p class="eyebrow">Your revision schedule</p><h1>11-day study plan</h1>
-       <p class="lead scope">WPH11 Mechanics and Materials and WMA11 Pure Maths 1. You can change your subject choice any day.</p></header>
-       <nav class="mode-tabs" aria-label="Subject plan">${Object.entries(labels).map(([key,label]) => `<a href="#plan/${key}/${day}" class="button ${key===mode ? "primary" : ""}" ${key===mode ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav></div>
+       <p class="lead scope">${subjectOnly ? courseName + "." : "WPH11 Mechanics and Materials and WMA11 Pure Maths 1. You can change your subject choice any day."}</p></header>
+       ${subjectOnly ? "" : `<nav class="mode-tabs" aria-label="Subject plan">${Object.entries(labels).map(([key,label]) => `<a href="#plan/${key}/${day}" class="button ${key===mode ? "primary" : ""}" ${key===mode ? 'aria-current="page"' : ""}>${label}</a>`).join("")}</nav>`}</div>
        <p class="muted" data-plan-progress>${completed} of 11 days complete for ${labels[mode]}</p>
        <nav aria-label="Choose a study day"><ol class="day-picker">${days.map((_,index) => {
          const number=index+1;
@@ -127,12 +131,12 @@
        <section class="panel"><div class="plan-overview"><div><p class="eyebrow">Day ${day}</p><h2>${duration(total)} total</h2><p class="muted">${rest ? (startTime ? `Break between subjects · ${timeLabel(startTime, visible[0].minutes, rest)}` : `Includes a ${rest}-minute break between subjects.`) : "One study block today."}</p></div>
        <label class="time-field">Start time (optional) <input type="time" data-start value="${startTime}"></label></div></section>
        <div class="blocks">${cards}</div>
-       <div class="actions">${day>1 ? href(`#plan/${mode}/${day-1}`,"Previous day","button") : ""}${day<11 ? href(`#plan/${mode}/${day+1}`,"Next day","button primary") : href("#home","Back to study hub","button")}</div>`;
+       <div class="actions">${day>1 ? href(`#plan/${mode}/${day-1}`,"Previous day","button") : ""}${day<11 ? href(`#plan/${mode}/${day+1}`,"Next day","button primary") : href(subjectOnly ? "index.html" : "#home",subjectOnly ? "Back to course" : "Back to study hub","button")}</div>`;
   }
   function render() {
     const [route, requested, selection] = (location.hash.slice(1) || "home").split("/");
-    if (route === "plan") {
-      const mode = Object.hasOwn(labels,requested) ? requested : (Object.hasOwn(labels,state.mode) ? state.mode : "both");
+    if (route === "plan" || (subjectOnly && route !== "coverage")) {
+      const mode = subjectOnly || (Object.hasOwn(labels,requested) ? requested : (Object.hasOwn(labels,state.mode) ? state.mode : "both"));
       const day = /^(?:[1-9]|1[01])$/.test(selection || "") ? Number(selection) : state.day;
       state.mode = mode;
       state.day = Number.isInteger(day) && day >= 1 && day <= 11 ? day : 1;

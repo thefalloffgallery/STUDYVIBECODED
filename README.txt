@@ -24,3 +24,8 @@ Then open http://127.0.0.1:8000/. Keep the maths, physics and vendor files
 in their original folders. Progress is stored in the browser where available.
 If you move the site or change its address, use that address consistently so
 the browser can find the same saved progress.
+
+GITHUB PAGES
+Drag the extracted contents into your repository's Add file > Upload files page.
+Preserve the folders. Commit the files with index.html at the repository root.
+In Settings > Pages, publish from the main branch and /(root).

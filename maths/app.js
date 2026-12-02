@@ -26,6 +26,10 @@
   const formula = value => `<div class="formula">${math(value)}</div>`;
   const header = (code, title, caption = "") => `<header class="page-head"><div class="eyebrow">${escape(code)}</div><h1>${escape(title)}</h1>${caption ? `<p class="lead">${escape(caption)}</p>` : ""}</header>`;
   const progressCount = () => lessons.filter(lesson => state.complete[lesson.id]).length;
+  const markNames = { M1: "Method mark", A1: "Accuracy mark", B1: "Independent mark" };
+  const markingGuide = '<dl class="mark-guide"><div><dt>M1</dt><dd>Show a valid method and apply it to the question.</dd></div>' +
+    '<div><dt>A1</dt><dd>Earn the relevant method mark and give the accurate result required by the scheme.</dd></div>' +
+    '<div><dt>B1</dt><dd>Give the required result, statement or feature to earn an independent mark.</dd></div></dl>';
 
   function home() {
     const done = progressCount();
@@ -61,13 +65,35 @@
       <p class="feedback" role="status" aria-live="polite"></p><p class="hint" aria-live="polite" hidden></p>
       <details><summary>See every worked step</summary><ol>${check.hints.map(step => `<li>${paragraph(step)}</li>`).join("")}<li><p>${paragraph(check.solution)}</p></li></ol></details></form></section>`;
   }
+  function examWorking({ prompt, cue, paths, check, trap }) {
+    return `<section class="panel exam-working" data-exam-working>
+      <h2 tabindex="-1">Work through an exam-style question</h2>
+      <p class="exam-prompt">${paragraph(prompt)}</p>
+      <details class="start-hint"><summary>Stuck? Get a first move</summary><p>${paragraph(cue)}</p></details>
+      <p class="muted">Try a line on paper, then reveal one step at a time. The marks are examples of how working can be credited.</p>
+      <details><summary>What do M1, A1 and B1 mean?</summary>${markingGuide}</details>
+      ${paths.map(({title, when, steps}, pathIndex) => `<details class="method-path" ${pathIndex === 0 ? "open" : ""}>
+        <summary>${escape(title)}</summary><p>${paragraph(when)}</p>
+        <div class="actions"><button class="primary" type="button" data-method-next>Reveal step 1</button>
+          <button type="button" data-method-all>Show all steps</button>
+          <button type="button" data-method-reset hidden>Hide steps</button></div>
+        <p class="method-status" role="status"></p>
+        <ol class="method-steps">${steps.map(({work, why, mark}) => `<li hidden>
+          <p class="method-work">${mark ? `<span class="method-mark" aria-label="${mark} ${markNames[mark]}">${mark}</span> ` : ""}${paragraph(work)}</p>
+          <p class="muted step-reason">${paragraph(why)}</p></li>`).join("")}</ol>
+      </details>`).join("")}
+      <details class="method-check"><summary>Check your working and avoid a common slip</summary>
+        <p><strong>Check.</strong> ${paragraph(check)}</p><p><strong>Watch for.</strong> ${paragraph(trap)}</p></details>
+    </section>`;
+  }
   function lessonPage(lesson) {
     const chapter = book.find(item => item.ids.includes(lesson.id));
     const next = lessons[lessons.indexOf(lesson) + 1];
     return link("chapter/" + chapter.id, chapter.title, "crumb") + header("WMA11/01 · " + lesson.id.replace("p1-", "").replace("-", "."), lesson.title) +
-      '<div class="exam-jump"><button type="button" data-exam-jump>Go to lesson exam</button></div>' +
+      '<div class="exam-jump"><button type="button" data-working-jump>Show exam-style working</button> <button type="button" data-exam-jump>Go to lesson exam</button></div>' +
       `<div class="lesson-layout"><div class="stack"><section class="panel"><h2>Learn the idea</h2>${lesson.teach.map(text => `<p>${paragraph(text)}</p>`).join("")}</section>${lesson.example?.length
         ? `<section class="panel"><h2>Worked example</h2><p>${paragraph(lesson.example[0])}</p><ol>${lesson.example.slice(1).map(text => `<li>${paragraph(text)}</li>`).join("")}</ol></section>` : ""}
+        ${examWorking(lesson.examMethod)}
         ${lesson.extension ? `<section class="panel"><h2>Try another problem</h2><p>${paragraph(lesson.extension.prompt)}</p><details><summary>Check the method</summary><p>${paragraph(lesson.extension.solution)}</p></details></section>` : ""}
         ${lesson.bridge ? `<section class="panel" id="exam-bridge"><p class="eyebrow">Link two methods</p><h2>${escape(lesson.bridge.title)}</h2><ol>${lesson.bridge.steps.map(text => `<li>${paragraph(text)}</li>`).join("")}</ol></section>${checkCard(lesson, "bridge")}` : ""}
         ${window.lessonExams.render(lesson, paragraph)}</div>
@@ -108,7 +134,10 @@
     return header("WMA11/01", "Sit a past paper", "Allow 90 minutes, use the permitted calculator and show all working. Total: 75 marks.") +
       `<div class="stack"><section class="panel"><h2>October 2024</h2><p>Open the question paper first. Write your work on paper and circle any answers you’re unsure about.</p>
       <div class="resources"><a href="${resources[0].url}">Question paper</a></div>
-      <details><summary>Mark your attempt</summary><p>Use the official scheme. Award method marks where your working earns them, then note which lesson to revisit.</p>
+      <details><summary>Mark your attempt</summary><p>Match each line of your working to the official scheme. Check any dependencies and follow-through instructions for that question. Note the first line where you lost a mark, then try the question again.</p>
+      ${markingGuide}
+      <p><strong>Look for dM1 and ft.</strong> A dependent method mark requires an earlier mark named in the scheme. Follow-through may credit correct working from an earlier answer when the scheme allows it.</p>
+      <p><strong>When the question says “show that”.</strong> Start from the given information and write the steps that lead to the printed result.</p>
       <div class="resources"><a href="${resources[1].url}">Mark scheme</a><a href="${resources[2].url}">Grade boundaries</a></div></details>
       </section></div>`;
   }
@@ -170,6 +199,29 @@
         "Try again. Reveal a hint and check your first step, signs and any restrictions on the answer.";
   });
   main.addEventListener("click", event => {
+    if (event.target.closest("[data-working-jump]")) {
+      const heading = main.querySelector("[data-exam-working] h2");
+      heading.scrollIntoView({block:"start"});
+      heading.focus({preventScroll:true});
+    }
+    const methodButton = event.target.closest("[data-method-next], [data-method-all], [data-method-reset]");
+    if (methodButton) {
+      const method = methodButton.closest(".method-path");
+      const steps = [...method.querySelectorAll(".method-steps li")];
+      const shown = steps.filter(step => !step.hidden).length;
+      const reset = methodButton.hasAttribute("data-method-reset");
+      const count = reset ? 0 : methodButton.hasAttribute("data-method-all") ? steps.length : shown + 1;
+      steps.forEach((step, i) => { step.hidden = i >= count; });
+      const next = method.querySelector("[data-method-next]");
+      const all = method.querySelector("[data-method-all]");
+      const hide = method.querySelector("[data-method-reset]");
+      next.textContent = `Reveal step ${count + 1}`;
+      next.hidden = all.hidden = count === steps.length;
+      hide.hidden = count === 0;
+      method.querySelector(".method-status").textContent = count ? `${count} of ${steps.length} steps shown` : "Steps hidden";
+      if (count === steps.length) hide.focus({preventScroll:true});
+      if (reset) next.focus({preventScroll:true});
+    }
     const complete = event.target.closest("[data-complete]");
     if (complete) {
       const id = complete.dataset.complete;
