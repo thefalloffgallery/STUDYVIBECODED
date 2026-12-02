@@ -2,8 +2,40 @@
   "use strict";
   const escape = value => String(value).replace(/[&<>"']/g, char =>
     ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
-  const math = value => window.katex
-    ? katex.renderToString(value, {throwOnError:false, output:"htmlAndMathml"}) : escape(value);
+  const operatorNames = {
+    "+":"plus", "-":"minus", "−":"minus", "×":"times", "·":"times", "/":"divided by",
+    "=":"equals", "≠":"does not equal", "<":"less than", ">":"greater than",
+    "≤":"less than or equal to", "≥":"greater than or equal to", "±":"plus or minus",
+    "(":"open bracket", ")":"close bracket", "°":"degrees", "π":"pi", "∞":"infinity",
+  };
+  function speakMath(node) {
+    const parts = [...node.children].filter(child=>child.localName!=="annotation").map(speakMath);
+    switch(node.localName){
+      case "mfrac": return "fraction with numerator "+parts[0]+" and denominator "+parts[1]+", end fraction";
+      case "msup": return parts[0]+" to the power "+parts[1]+", end power";
+      case "msub": return parts[0]+" subscript "+parts[1];
+      case "msubsup": return parts[0]+" subscript "+parts[1]+" to the power "+parts[2]+", end power";
+      case "msqrt": return "square root of "+parts.join(" ")+", end root";
+      case "mroot": return "root of order "+parts[1]+" of "+parts[0]+", end root";
+      default: return parts.length ? parts.join(" ") : operatorNames[node.textContent] || node.textContent;
+    }
+  }
+  function spoken(textHtml) {
+    const container=document.createElement("template");
+    container.innerHTML=textHtml;
+    for(const item of container.content.querySelectorAll(".katex")){
+      const math=item.querySelector("math");
+      if(math)item.replaceWith(document.createTextNode(speakMath(math)));
+    }
+    return container.content.textContent.trim().replace(/\s+/g," ")
+      .replace(/[&"<>]/g, char=>({"&":"&amp;",'"':"&quot;","<":"&lt;",">":"&gt;"}[char]));
+  }
+
+  function math(value) {
+    if (!window.katex) return escape(value);
+    const html = katex.renderToString(value, {throwOnError:false, output:"htmlAndMathml"});
+    return html.replace("<math ", '<math aria-label="'+spoken(html)+'" ');
+  }
   const paragraph = value => value.split(/\$([^$]+)\$/g)
     .map((part, index) => index % 2 ? math(part) : escape(part)).join("");
   const formula = value => `<div class="formula">${math(value)}</div>`;
@@ -54,5 +86,5 @@
     if (count === steps.length) hide.focus({preventScroll:true});
     if (reset) next.focus({preventScroll:true});
   });
-  window.studyEquations = {escape, paragraph, formula, stepReveal, example, examples, groups};
+  window.studyEquations = {escape, paragraph, formula, stepReveal, example, examples, groups, spoken};
 })();

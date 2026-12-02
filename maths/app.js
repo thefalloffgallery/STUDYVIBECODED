@@ -2,6 +2,7 @@
   "use strict";
   const { units, lessons, days, resources, book } = window.pureMathsCourse;
   const main = document.querySelector("main");
+  const student = document.body.hasAttribute("data-student");
   const byId = new Map(lessons.map(lesson => [lesson.id, lesson]));
   const storageKey = "pure-maths-1-study-room-v1";
   const emptyState = { complete: {}, days: {}, recent: "", review: {} };
@@ -30,13 +31,13 @@
     const recent = byId.get(state.recent) || lessons[0];
     return `<section class="hero"><div><p class="eyebrow">WMA11/01 · PURE MATHEMATICS 1</p><h1>Learn Pure Maths 1.<br>One step at a time.</h1>
       <p class="lead">Read a lesson, work through an example, and check your answer with hints when you get stuck.</p>
-      <div class="actions">${link("lesson/" + recent.id, done || state.recent ? "Continue studying" : "Start learning", "button primary")}${link("plan", "Follow the 11-day plan", "button")}</div></div>
+      <div class="actions">${link("lesson/" + recent.id, done || state.recent ? "Continue studying" : "Start learning", "button primary")}${student ? '<a class="button" href="../index.html#plan/maths">Follow the 11-day plan</a>' : link("plan", "Follow the 11-day plan", "button")}</div></div>
       <div class="hero-aside"><h2>Your course progress</h2><p><strong>${done} of ${lessons.length}</strong> lessons completed</p><progress value="${done}" max="${lessons.length}" aria-label="Completed lessons"></progress></div></section>
       <section class="section"><h2>Chapters in textbook order</h2><div class="unit-grid">${book.map((chapter, index) => {
         const completed = chapter.ids.filter(id => state.complete[id]).length;
         return `<a class="unit-card" href="#chapter/${chapter.id}"><span class="code">Chapter ${index + 1}</span><h3>${escape(chapter.title)}</h3><span class="muted">${completed} / ${chapter.ids.length} lessons complete</span></a>`;
       }).join("")}</div></section>
-      <section class="section"><h2>Study resources</h2><div class="resources">${link("formulas", "Equation practice and formula library")}${link("coach", "Problem coach")}${link("exam", "Past paper and marking")}${resources.slice(3).map(item => `<a href="${escape(item.url)}">${escape(item.title)}</a>`).join("")}</div></section>`;
+      <section class="section"><h2>Study resources</h2><div class="resources">${link("formulas", "Equation practice and formula library")}${link("coach", "Problem coach")}${link("exam", student ? "Practice exam and marking" : "Past paper and marking")}${resources.slice(3).map(item => `<a href="${escape(item.url)}">${escape(item.title)}</a>`).join("")}</div></section>`;
   }
   function unitPage(unit) {
     return link("home", "All topics", "crumb") + header(unit.id, unit.title, unit.desc) +
@@ -100,6 +101,8 @@
         <div class="actions"><button type="button" data-complete="${lesson.id}" aria-pressed="${Boolean(state.complete[lesson.id])}">${state.complete[lesson.id] ? "Mark as unfinished" : "Mark complete"}</button>${next ? link("lesson/" + next.id, "Next lesson", "button") : link("chapter/" + chapter.id, "Back to chapter", "button")}</div></section></aside></div>`;
   }
   function plan() {
+    if (student) return header("WMA11/01", "11-day study plan") +
+      '<a class="button primary" href="../index.html#plan/maths">Open the Maths study plan</a>';
     return header("WMA11/01 · Revision sprint", "11-day study plan", "Build the basics, practise one topic at a time, then sit a full timed paper. Tick each day after reviewing mistakes.") +
       `<div class="day-grid">${days.map((day, index) => `<article class="panel day"><p class="eyebrow">Day ${index + 1}</p><h2>${escape(day.title)}</h2><p>${escape(day.work)}</p><div class="resources">${day.ids.map(id => link("lesson/" + id, byId.get(id).title)).join("")}${index === 9 ? '<a href="#exam">Past paper and marking</a>' : ""}${index === 10 ? '<a href="#review">My mistake review</a>' : ""}</div>
       ${day.ids.length ? `<section class="plan-equations"><h3>Equation practice for today</h3>${groups(day.ids.map(id => byId.get(id)))}</section>` : ""}
@@ -131,6 +134,8 @@
       <p id="formula-result" role="status"></p><div class="formula-list">${entries.map(({ lesson, value, exercise }) => `<div class="panel formula-item" data-topic="${escape(lesson.title.toLowerCase())}">${link("lesson/" + lesson.id, lesson.title)}${equationExample(value, exercise)}</div>`).join("")}</div>`;
   }
   function exam() {
+    if (student) return header("WMA11/01", "Full practice exam", "Allow 90 minutes for 75 marks. Write your working on paper or in the answer box. You can self-mark with the worked solutions after finishing.") +
+      '<a class="button primary" href="../finished.html?subject=maths&mode=exam">Open the Maths practice exam</a>';
     return header("WMA11/01", "Sit a past paper", "Allow 90 minutes, use the permitted calculator and show all working. Total: 75 marks.") +
       `<div class="stack"><section class="panel"><h2>October 2024</h2><p>Open the question paper first. Write your work on paper and circle any answers you’re unsure about.</p>
       <div class="resources"><a href="${resources[0].url}">Question paper</a></div>

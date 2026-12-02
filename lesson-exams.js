@@ -18,15 +18,20 @@
   }
 
   const questionsFor = (lessonId, set = 0) => data[lessonId].slice(set * size, (set + 1) * size);
+  const spoken = text => window.studyEquations.spoken(text);
 
   function questionHtml(paper) {
     return paper.map((question, index) => {
-      const controls = shuffled(question.choices.length).map(choice => (
-        '<label><input type="radio" name="question-' + index + '" value="' + choice + '" required><span>' +
-        renderText(question.choices[choice]) + '</span></label>'
-      )).join("");
-      return '<fieldset class="answer-options exam-question" data-question="' + index + '">' +
-        '<legend><span class="eyebrow">Question ' + (index + 1) + '</span><span>' + renderText(question.prompt) +
+      const controls = shuffled(question.choices.length).map(choice => {
+        const text = renderText(question.choices[choice]);
+        const label = isMaths ? ' aria-label="' + spoken(text) + '"' : "";
+        return '<label><input type="radio" name="question-' + index + '" value="' + choice + '"' + label +
+          ' required><span>' + text + '</span></label>';
+      }).join("");
+      const prompt = renderText(question.prompt);
+      const description = isMaths ? ' aria-label="Question ' + (index+1) + '. ' + spoken(prompt) + '"' : "";
+      return '<fieldset class="answer-options exam-question" data-question="' + index + '"' + description + '>' +
+        '<legend><span class="eyebrow">Question ' + (index + 1) + '</span><span>' + prompt +
         '</span></legend>' + controls +
         (isMaths ? '<details data-exam-preview><summary>Show all steps</summary>' +
         '<p class="muted">Opening the solution makes this a guided attempt. You can still submit it for feedback.</p>' +
@@ -49,10 +54,10 @@
       (sets > 1 ? '<div class="actions"><button type="button" data-exam-refresh>New questions</button>' +
       '<p class="muted" data-exam-set role="status">Set 1 of ' + sets + '</p></div>' : '') +
       '<div data-exam-questions>' + questionHtml(paper) + '</div>' +
+      '<p class="feedback" data-exam-score role="status" aria-live="polite" tabindex="-1"></p>' +
       '<div class="actions"><button class="primary" type="submit">Mark lesson exam</button>' +
       '<button type="button" data-exam-review hidden>Review first mistake</button>' +
-      '<button type="button" data-exam-retry hidden>Try the exam again</button></div>' +
-      '<p class="feedback" data-exam-score role="status" aria-live="polite" tabindex="-1"></p></form></section>';
+      '<button type="button" data-exam-retry hidden>Try the exam again</button></div></form></section>';
   }
 
   document.addEventListener("toggle", event => {

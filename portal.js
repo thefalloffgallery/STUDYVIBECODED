@@ -2,6 +2,7 @@
   "use strict";
   const root = document.querySelector("main");
   const subjectOnly = document.body.dataset.subject;
+  const student = document.body.hasAttribute("data-student");
   const courseName = subjectOnly === "physics" ? "WPH11 Mechanics and Materials" : "WMA11 Pure Maths 1";
   const mathsLessons = new Map((window.pureMathsCourse?.lessons || []).map(lesson => [lesson.id,lesson]));
   const key = "edexcel-two-subjects-plan-v1" + (subjectOnly ? "-" + subjectOnly : "");
@@ -20,6 +21,7 @@
     physics: ["October 2024 mark scheme", sources.physics + "wph11-01-rms-20250116.pdf"],
     maths: ["October 2024 mark scheme", sources.maths + "wma11-01-rms-20250116.pdf"],
   };
+  const study = (subject, mode, label) => [label, `finished.html?subject=${subject}&mode=${mode}`];
   const block = (subject, title, minutes, work, lessons = [], resources = []) => (
     { subject, title, minutes, work, lessonIds:lessons.map(([, id]) => id),
       links: [...lessons.map(([title, id]) => [title, courseLink(subject, id)]), ...resources] }
@@ -59,17 +61,22 @@
       [["Stress and strain","stress-strain-and-the-young-modulus"],["Stress–strain graphs","stress-strain-graphs"],["Energy density","solid-graphs-and-energy-density"],["Core Practical 3","measuring-the-young-modulus"]]),
      m("Differentiation, tangents and normals", 60, "Rewrite powers before differentiating. Form a tangent and normal, then find the other point with the same gradient.",
       [["Power rule","p1-4-2"],["Tangents and normals","p1-4-3"]])],
-    [p("Mixed WPH11 practice", 55, "Attempt one original Mechanics or Materials practice paper for 35 minutes. Spend 20 minutes reworking the questions you flagged.",
-      [], [["Mechanics practice papers","physics/notes/chapter-1.pdf#page=18"],["Materials practice papers","physics/notes/chapter-2.pdf#page=16"]]),
+    [p("Mixed WPH11 practice", 55, student
+      ? "Take a 25-minute mixed mock. Spend the remaining 30 minutes marking it and reworking missed questions."
+      : "Attempt one original Mechanics or Materials practice paper for 35 minutes. Spend 20 minutes reworking the questions you flagged.",
+      [], student ? [study("physics","mock","Start mixed Physics mock")] :
+      [["Mechanics practice papers","physics/notes/chapter-1.pdf#page=18"],["Materials practice papers","physics/notes/chapter-2.pdf#page=16"]]),
      m("Integration and finding a curve", 65, "Integrate powers, use a point to find C, and check by differentiating. Work the example that extracts the point from a normal line.",
       [["Integration basics","p1-5-1"],["Integrating powers and finding curves","p1-5-2"]])],
-    [p("Timed WPH11 past paper", 90, "Sit the whole paper and write the requested sketches. Circle uncertain answers for tomorrow.", [], [exam.physics]),
-     m("Timed WMA11 past paper", 90, "Sit the whole paper, show your working and draw both graphs when asked. Keep the mark scheme closed until you finish.", [], [exam.maths])],
-    [p("Mark and repair Physics gaps", 60, "Use the scheme to mark your paper. Redo two weak questions from fresh diagrams, then explain each error in one sentence.",
-      [], [marks.physics, ["Guided Physics checks","physics/index.html#practice/WPH11"]]),
+    [p(student ? "Timed WPH11 practice exam" : "Timed WPH11 past paper", 90, "Work through the exam and show the calculation you used. Flag questions to revisit after marking.",
+      [], student ? [study("physics","exam","Start the Physics practice exam")] : [exam.physics]),
+     m(student ? "Timed WMA11 practice exam" : "Timed WMA11 past paper", 90, "Show your working on paper or type it into the answer box. Open the marking when you finish.",
+      [], student ? [study("maths","exam","Start the Maths practice exam")] : [exam.maths])],
+    [p("Mark and repair Physics gaps", 60, "Use the worked solutions to check your exam. Redo two weak questions, then explain each error in one sentence.",
+      [], [student ? study("physics","all","Topic progress and practice") : marks.physics, ["Guided Physics checks","physics/index.html#practice/WPH11"]]),
      m("Mark and repair Maths gaps", 60, "Separate arithmetic slips from missing methods. Redo each missed method without the solution, then try it with changed numbers.",
       [["Solving inequalities","p1-1-9"],["Triangle rules","p1-3-1"],["Tangents and normals","p1-4-3"],["Finding curves","p1-5-2"]],
-      [marks.maths, ["My mistake review","maths/index.html#review"],["Problem coach","maths/index.html#coach"]])],
+      [student ? study("maths","all","Topic progress and practice") : marks.maths, ["My mistake review","maths/index.html#review"],["Problem coach","maths/index.html#coach"]])],
   ];
   let state = { mode: "both", day: 1, done: {}, times: {} };
   try { state = { ...state, ...(JSON.parse(localStorage.getItem(key) || "{}")) }; } catch {}
@@ -79,13 +86,14 @@
   const duration = minutes => minutes < 60 ? `${minutes} min` : `${Math.floor(minutes/60)} h${minutes%60 ? " " + minutes%60 + " min" : ""}`;
   const href = (url, text, css = "") => `<a href="${pathFor(url)}" class="${css}">${text}</a>`;
   function home() {
-    return `<section class="hero home-hero"><div><p class="eyebrow">Edexcel IAL · WPH11–WPH16 and WMA11/01</p><h1>What are you studying today?</h1>
+    return `<section class="hero home-hero"><div><p class="eyebrow">Edexcel IAL · WPH11 and WMA11/01</p><h1>${student ? "Student study room" : "What are you studying today?"}</h1>
       <p class="lead">Choose a subject to see today’s lessons and practice. Choose both for separate study blocks and a break.</p>
       <div class="choices">${Object.entries(labels).map(([mode,label]) => `<a class="button choice ${mode === "both" ? "primary" : ""}" href="#plan/${mode}">${label}<span>${mode === "both" ? "Split today’s time" : "Plan today’s session"}</span></a>`).join("")}</div></div>
       <aside class="hero-aside"><h2>11-day exam plan</h2><p>Prepare for WPH11 Mechanics and Materials and WMA11 Pure Maths 1. Use the full Physics library for the other five units.</p>
       ${href("#plan/" + state.mode + "/" + state.day,"Continue your plan","button")}</aside></section>
+      ${student ? '<section class="panel section"><h2>How to study each day</h2><ol><li>Open the first lesson. Read the key terms and follow the worked example.</li><li>Try the practice on your own. Use the worked steps if you get stuck.</li><li>Mark the lesson exam, then retry the question you missed before moving on.</li></ol></section>' : ""}
       <section class="section"><h2>Browse the courses</h2><div class="subject-grid">
-      <a class="unit-card" href="physics/index.html"><span class="code">WPH11–WPH16</span><h3>Physics Study Room</h3><span class="muted">72 lessons, guided questions, practical skills and printable notes.</span></a>
+      <a class="unit-card" href="physics/index.html"><span class="code">WPH11–WPH16</span><h3>Physics Study Room</h3><span class="muted">${student ? "72 lessons, guided questions, practical skills and interactive simulations." : "72 lessons, guided questions, practical skills and printable notes."}</span></a>
       <a class="unit-card" href="maths/index.html"><span class="code">WMA11/01</span><h3>Pure Maths 1 Study Room</h3><span class="muted">22 lessons, 8 mixed-method examples, a graph explorer and a problem coach.</span></a>
       </div></section>
       <section class="section"><h2>Check Paper 1 coverage</h2><div class="resources">${href("#coverage","Open the Physics and Maths syllabus checklists","button")}</div></section>`;
@@ -96,8 +104,8 @@
       ["maths", "WMA11/01 · Pure Maths 1", "https://qualifications.pearson.com/content/dam/pdf/International%20Advanced%20Level/Mathematics/2018/Specification-and-Sample-Assessment/international-a-level-maths-spec.pdf#page=20"]
     ];
     const visible = panels.filter(([subject]) => !subjectOnly || subject === subjectOnly);
-    return `<header class="page-head"><p class="eyebrow">Pearson Edexcel IAL</p><h1>Paper 1 syllabus ${subjectOnly ? "checklist" : "checklists"}</h1><p class="lead">Open a syllabus point to study the matching lesson. Use the past papers to practise drawing and longer answers.</p></header>
-      <div class="${subjectOnly ? "" : "subject-grid"}">${visible.map(([subject,title,source]) => `<section class="panel" data-coverage="${subject}"><h2>${title}</h2><p>${href(source,"Pearson specification")}</p><ol class="coverage-list">${window.paperCoverage[subject].map(([code,label,...ids]) => `<li><span class="coverage-code">${code}</span><span>${href(courseLink(subject,ids[0]),label)}${ids[1] ? " · " + href(courseLink(subject,ids[1]),"More practice") : ""}</span></li>`).join("")}</ol></section>`).join("")}</div>
+    return `<header class="page-head"><p class="eyebrow">Pearson Edexcel IAL</p><h1>Paper 1 syllabus ${subjectOnly ? "checklist" : "checklists"}</h1><p class="lead">Open a syllabus point to study the matching lesson. ${student ? "Use the practice exams for longer answers." : "Use the past papers to practise drawing and longer answers."}</p></header>
+      <div class="${subjectOnly ? "" : "subject-grid"}">${visible.map(([subject,title,source]) => `<section class="panel" data-coverage="${subject}"><h2>${title}</h2>${student ? "" : "<p>"+href(source,"Pearson specification")+"</p>"}<ol class="coverage-list">${window.paperCoverage[subject].map(([code,label,...ids]) => `<li><span class="coverage-code">${code}</span><span>${href(courseLink(subject,ids[0]),label)}${ids[1] ? " · " + href(courseLink(subject,ids[1]),"More practice") : ""}</span></li>`).join("")}</ol></section>`).join("")}</div>
       ${subjectOnly === "maths" ? "" : `<section class="panel section"><h2>Physics exam skills</h2><p>Review ${href(courseLink("physics","measurement-resolution-and-data-quality"),"measurements and units")}, ${href(courseLink("physics","practical-uncertainties"),"uncertainty and repeats")} and ${href(courseLink("physics","processing-results-and-linearising"),"graphs and data analysis")} alongside the three Unit 1 core practicals.</p></section>`}`;
   }
   function timeLabel(start, elapsed, minutes) {
@@ -136,6 +144,7 @@
        }).join("")}</ol></nav>
        <section class="panel"><div class="plan-overview"><div><p class="eyebrow">Day ${day}</p><h2>${duration(total)} total</h2><p class="muted">${rest ? (startTime ? `Break between subjects · ${timeLabel(startTime, visible[0].minutes, rest)}` : `Includes a ${rest}-minute break between subjects.`) : "One study block today."}</p></div>
        <label class="time-field">Start time (optional) <input type="time" data-start value="${startTime}"></label></div></section>
+       ${student && day<10 ? '<p class="muted">For each lesson, read the example, try a question and mark the lesson exam before ticking the day complete.</p>' : ""}
        <div class="blocks">${cards}</div>
        <div class="actions">${day>1 ? href(`#plan/${mode}/${day-1}`,"Previous day","button") : ""}${day<11 ? href(`#plan/${mode}/${day+1}`,"Next day","button primary") : href(subjectOnly ? "index.html" : "#home",subjectOnly ? "Back to course" : "Back to study hub","button")}</div>`;
   }

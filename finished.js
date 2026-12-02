@@ -6,6 +6,7 @@
   const paperById = new Map(papers.map(item => [item.id, item]));
   const main = document.querySelector("main");
   const subjectOnly = document.body.dataset.subject;
+  const student = document.body.hasAttribute("data-student");
   const key = "edexcel-study-hub-practice-v1" + (subjectOnly ? "-" + subjectOnly : "");
   const settings = { subject: subjectOnly || "both", mode: "all", format: "mixed", size: 6, lesson: "" };
   const blank = { settings, latest: {}, paperScores: {}, round: null };
@@ -14,11 +15,20 @@
     const saved = JSON.parse(localStorage.getItem(key));
     if (saved) state = { ...blank, ...saved, settings: { ...settings, ...saved.settings } };
   } catch {}
-  const requested = new URLSearchParams(location.search).get("subject");
+  const params = new URLSearchParams(location.search);
+  const requested = params.get("subject");
   if (subjectOnly) {
     state.settings.subject = subjectOnly;
   } else if (requested === "maths" || requested === "physics") {
     state.settings.subject = requested;
+  }
+  if (student) {
+    if (state.settings.mode === "past") state.settings.mode = "all";
+    if (state.settings.format === "everything") state.settings.format = "mixed";
+    if (state.round?.ids.some(id => !questionById.has(id))) state.round = null;
+    if (["all","lesson","mock","exam"].includes(params.get("mode"))) state.settings.mode = params.get("mode");
+  }
+  if (params.size) {
     save();
     try { history.replaceState(null, "", "finished.html"); } catch {}
   }
@@ -36,7 +46,8 @@
     ["all", "All lessons", "Mix questions from the subjects you choose."],
     ["lesson", "One lesson", "Practise one topic and follow the worked steps."],
     ["mock", "Timed mock", "Try a short paper with marking and solutions after the timer."],
-    ["past", "Past papers", "Sit an official paper or shuffle official question links."],
+    student ? ["exam", "Full practice exam", "Sit an original 90-minute exam for each subject."] :
+      ["past", "Past papers", "Sit an official paper or shuffle official question links."],
   ];
   const escape = value => String(value).replace(/[&<>"']/g, char => (
     { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]
@@ -73,8 +84,10 @@
     const lessonChoices = lessons.filter(matches);
     const checked = Object.values(state.latest).filter(matches).length;
     const mistakeCount = missed().length;
-    const mainPanel = '<section class="hero"><div><p class="eyebrow">Extra practice</p><h1>If you’re finished</h1>' +
-      '<p class="lead">Keep practising after the lessons. Check your work, review mistakes and see which topics to revisit.</p></div>' +
+    const mainPanel = '<section class="hero"><div><p class="eyebrow">Extra practice</p><h1>' +
+      (mode === "exam" ? "Full practice exam" : "If you’re finished") + '</h1>' +
+      '<p class="lead">' + (mode === "exam" ? "Check the subject and time limit, then start when you’re ready."
+        : "Keep practising after the lessons. Check your work, review mistakes and see which topics to revisit.") + '</p></div>' +
       '<aside class="hero-aside"><h2>Your checked work</h2><p>' + checked + ' questions checked · ' + mistakeCount +
       ' to revisit</p><div class="phase-actions"><button type="button" data-action="stats">Topic progress</button>' +
       '<button type="button" data-action="mistakes"' + (mistakeCount ? '' : ' disabled') + '>Redo mistakes</button></div></aside></section>';
@@ -85,13 +98,17 @@
       (mode === "lesson" ? '<label>Lesson<select data-setting="lesson">' +
         options(lessonChoices.map(item => [item.id,item.unit + " · " + item.title]), lesson || lessonChoices[0]?.id) + '</select></label>' : '') +
       (mode === "all" || mode === "lesson" ? '<label>Question type<select data-setting="format">' +
-      options([["mixed","Multiple choice and written"],["everything","Include official paper questions"],
+      options([["mixed","Multiple choice and written"],...(student ? [] : [["everything","Include official paper questions"]]),
         ["mcq","Multiple choice"],["written","Written questions"]],format) + '</select></label>' : '') +
       (mode === "all" ? '<label>Questions per round<select data-setting="size">' + options([[6,6],[10,10],[15,15]],size) +
         '</select></label>' : '') + '</div>';
     const action = mode === "past" ? '' : '<div class="phase-actions"><button class="primary" type="button" data-action="start">' +
-      (mode === "mock" ? "Start timed mock" : "Start practice") + '</button></div>';
-    const mockNote = mode === "mock" ? '<p class="quiet">Short mock covering ' +
+      (mode === "exam" ? "Start full practice exam" : mode === "mock" ? "Start timed mock" : "Start practice") + '</button></div>';
+    const mockNote = mode === "exam" ? '<p class="quiet">' +
+      (subject === "physics" ? "WPH11 · 80 marks · 90 minutes" : subject === "maths" ? "WMA11 · 75 marks · 90 minutes" :
+        "WPH11 and WMA11 · 155 marks · 180 minutes") +
+      '. Write on paper or type your working. Solutions and self-marking open after submission or expiry.</p>' :
+      mode === "mock" ? '<p class="quiet">Short mock covering ' +
       (subject === "physics" ? "WPH11. Allow 25 minutes." : subject === "maths" ? "WMA11. Allow 25 minutes." : "WPH11 and WMA11. Allow 50 minutes.") +
       ' Use paper or the answer box to show your working. Written answers use self-marking with a checklist.</p>' : '';
     const resume = active() && !completeRound() ? '<div class="panel quiz-menu"><h2>Continue your round</h2><p>Your ' +
@@ -153,6 +170,17 @@
       questionById.has(id) && matches(attempt) && attempt.earned < attempt.max)
       .sort((a,b) => a[1].date-b[1].date).map(([id]) => questionById.get(id));
   }
+  function exactMarks(pool, total) {
+    const options = new Map([[0,[]]]);
+    for (const item of shuffle(pool)) {
+      for (const [sum, picked] of [...options]) {
+        const next = sum + item.marks;
+        if (next <= total && !options.has(next)) options.set(next,[...picked,item]);
+      }
+      if (options.has(total)) return options.get(total);
+    }
+    return [];
+  }
   function roundItems(action) {
     const { mode, format, size, lesson, subject } = state.settings;
     const pool = questions.filter(matches);
@@ -160,6 +188,19 @@
     if (action === "past-shuffle") {
       const past = pool.filter(q => q.format === "past");
       return subject === "both" ? shuffle(["physics","maths"].flatMap(name => freshQuestions(past.filter(q => q.subject === name),3))) : freshQuestions(past,6);
+    }
+    if (mode === "exam") {
+      const phy = pool.filter(q => q.subject === "physics" && lessonById.get(q.lesson).unit === "WPH11");
+      const groups = ["mechanics","materials"].map(topic => phy.filter(q => lessonById.get(q.lesson).topic === topic));
+      const maths = pool.filter(q => q.subject === "maths" && q.format === "written");
+      const core = ["ALG","GEO","TRIG","DIFF","INT"].flatMap(topic =>
+        shuffle(maths.filter(q => lessonById.get(q.lesson).topic === topic))
+          .sort((a,b)=>a.marks-b.marks).slice(0,1));
+      return [
+        ...shuffle(groups.flatMap(group => diverse(group.filter(q => q.format === "mcq"),5))),
+        ...shuffle(groups.flatMap(group => exactMarks(group.filter(q => q.format === "written"),35))),
+        ...shuffle(maths.length ? [...core,...exactMarks(maths.filter(q => !core.includes(q)),75-core.reduce((sum,q)=>sum+q.marks,0))] : []),
+      ];
     }
     if (mode === "mock") {
       const phy = pool.filter(q => q.subject === "physics" && lessonById.get(q.lesson).unit === "WPH11");
@@ -209,9 +250,11 @@
       main.querySelector("[data-setup-message]").textContent = "There are no questions for this selection. Try another topic or question type.";
       return;
     }
-    const kind = action === "start" && state.settings.mode === "mock" ? "mock" : action === "mistakes" ? "mistakes" : "practice";
-    state.round = { kind, ids:selected.map(item => item.id), drafts:{}, marked:{}, orders:{}, rubricChoices:{}, index:0,
-      deadline:kind === "mock" ? Date.now() + (state.settings.subject === "both" ? 50 : 25) * 60_000 : null,
+    const fullExam = action === "start" && state.settings.mode === "exam";
+    const kind = action === "start" && (fullExam || state.settings.mode === "mock") ? "mock" : action === "mistakes" ? "mistakes" : "practice";
+    const minutes = (fullExam ? 90 : 25) * (state.settings.subject === "both" ? 2 : 1);
+    state.round = { kind, fullExam, ids:selected.map(item => item.id), drafts:{}, marked:{}, orders:{}, rubricChoices:{}, index:0,
+      deadline:kind === "mock" ? Date.now() + minutes * 60_000 : null,
       finished:false };
     for (const item of selected) {
       if (item.format === "mcq") active().orders[item.id] = shuffle([...item.choices.keys()]);
@@ -256,7 +299,7 @@
     const isMock = round.kind === "mock", secure = isMock && !round.finished;
     const marked = onlyMarks(item);
     const lesson = lessonById.get(item.lesson);
-    return heading(secure ? titleOf[item.subject] : "Practice", secure ? "Timed mock" : lesson.title, "Question " + (index+1) + " of " + round.ids.length) +
+    return heading(secure ? titleOf[item.subject] : "Practice", secure ? (round.fullExam ? "Full practice exam" : "Timed mock") : lesson.title, "Question " + (index+1) + " of " + round.ids.length) +
       controls() +
       '<section class="panel"><p class="eyebrow">' + titleOf[item.subject] + ' · ' + names[item.format] + ' · ' +
       item.marks + (item.marks===1 ? " mark" : " marks") + '</p>' +
@@ -264,7 +307,7 @@
       '<div class="phase-actions">' +
       (index>0 ? '<button type="button" data-question-index="' + (index-1) + '">Previous question</button>' : '') +
       (index<round.ids.length-1 ? '<button class="primary" type="button" data-question-index="' + (index+1) + '">Next question</button>' : '') +
-      (secure ? '<button type="button" data-action="mock-finish">Finish mock</button>' :
+      (secure ? '<button type="button" data-action="mock-finish">' + (round.fullExam ? "Finish exam" : "Finish mock") + '</button>' :
         '<button type="button" data-action="report">View results</button>') + '</div>' +
       '<p class="feedback" data-round-message role="status"></p>';
   }

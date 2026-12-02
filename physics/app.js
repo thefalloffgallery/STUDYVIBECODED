@@ -2,6 +2,7 @@
   "use strict";
   const { units, lessons, days, resources, book } = window.physicsCourse;
   const main = document.querySelector("main");
+  const student = document.body.hasAttribute("data-student");
   const byId = new Map(lessons.map(lesson => [lesson.id, lesson]));
   const storageKey = "physics-study-room-v1";
   const emptyState = { complete: {}, days: {}, recent: "" };
@@ -31,14 +32,14 @@
     const recent = byId.get(state.recent) || lessons[0];
     return `<section class="hero"><div><p class="eyebrow">AS &amp; A Level · WPH11–WPH16</p><h1>Understand physics.<br>Practise it step by step.</h1>
       <p class="lead">Read a lesson, work through an example, and check your answer with hints when you get stuck.</p>
-      <div class="actions">${link("lesson/" + recent.id, done || state.recent ? "Continue studying" : "Start learning", "button primary")}${link("plan", "Follow the Materials plan", "button")}</div></div>
+      <div class="actions">${link("lesson/" + recent.id, done || state.recent ? "Continue studying" : "Start learning", "button primary")}${student ? '<a class="button" href="../index.html#plan/physics">Follow the 11-day plan</a>' : link("plan", "Follow the Materials plan", "button")}</div></div>
       <div class="hero-aside"><h2>Your course progress</h2><p><strong>${done} of ${lessons.length}</strong> lessons completed</p><progress value="${done}" max="${lessons.length}" aria-label="Completed lessons"></progress></div></section>
       <section class="section"><h2>Choose a unit</h2><div class="unit-grid">${units.map(unit => {
         const list = lessons.filter(lesson => lesson.unit === unit.id);
         const completed = list.filter(lesson => state.complete[lesson.id]).length;
         return `<a class="unit-card" href="#unit/${unit.id}"><span class="code">${unit.id}</span><h3>${escape(unit.title)}</h3><span class="muted">${completed} / ${list.length} lessons complete</span></a>`;
       }).join("")}</div></section>
-      <section class="section"><h2>Study resources</h2><div class="resources">${link("formulas", "Formula library")}${resources.map(item => `<a href="${escape(item.url)}">${escape(item.title)}</a>`).join("")}</div></section>`;
+      <section class="section"><h2>Study resources</h2><div class="resources">${link("formulas", "Formula library")}${student ? '<a href="../finished.html?subject=physics">Practice and exams</a>' : resources.map(item => `<a href="${escape(item.url)}">${escape(item.title)}</a>`).join("")}</div></section>`;
   }
   function unitPage(unit) {
     if (unit.id === "WPH11") {
@@ -66,10 +67,46 @@
     const siblings = unit.id === "WPH11" ? book.flatMap(group => group.ids.map(id => byId.get(id))) :
       lessons.filter(item => item.unit === unit.id);
     const next = siblings[siblings.findIndex(item => item.id === lesson.id) + 1];
-    const notes = window.physicsNotebook.render(lesson, paragraph, escape, lesson.lab ? labCard(lesson.lab) : "");
+    const notes = student ? studentNotes(lesson) : window.physicsNotebook.render(lesson, paragraph, escape, lesson.lab ? labCard(lesson.lab) : "");
     return `<div class="physics-lesson">${link("unit/" + unit.id, unit.title, "crumb")}${notes}
         ${window.lessonExams.render(lesson, paragraph)}
         <div class="physics-lesson-controls"><button type="button" data-complete="${lesson.id}" aria-pressed="${Boolean(state.complete[lesson.id])}">${state.complete[lesson.id] ? "Mark as unfinished" : "Mark complete"}</button>${next ? link("lesson/" + next.id, "Next lesson", "button") : link("unit/" + unit.id, "Back to unit", "button")}</div></div>`;
+  }
+  function studentNotes(lesson) {
+    const starter = {
+      "newton-s-laws-of-motion": "Net force means the sum of the signed forces. Pick right as positive. A force of 10 N to the right and 4 N to the left gives $+10+(-4)=+6$ N, toward the right.",
+      "fluids-density-and-upthrust": "Displaced volume is the volume of the object actually under the surface. For example, 0.004 m³ under water displaces 0.004 m³ of water. Use the density of the water in the upthrust equation.",
+      "motion-graphs": "On a velocity–time graph, height gives velocity, slope gives acceleration and signed area gives displacement. In the simulation the runner starts at +4 m/s and reaches −4 m/s after 4 s. The slope is $(-4-4)/(4-0)=-2$ m/s². The two triangle areas are $+\\tfrac12(2)(4)=+4$ m and $-\\tfrac12(2)(4)=-4$ m. They give zero displacement and a total distance of 8 m.",
+      "terminal-velocity": "Upthrust acts as soon as the sphere is submerged. Drag starts at zero for a sphere released from rest. As drag grows, the downward net force gets smaller. Zero net force gives constant velocity.",
+      "stress-strain-and-the-young-modulus": "Convert stress to pascals first: $1\\,\\mathrm{MPa}=10^6\\,\\mathrm{Pa}$ and $1\\,\\mathrm{GPa}=10^9\\,\\mathrm{Pa}$. For example, $80\\,\\mathrm{MPa}=80\\times10^6\\,\\mathrm{Pa}$. If strain is $0.002$, then $E=(80\\times10^6)/0.002=4\\times10^{10}\\,\\mathrm{Pa}$. Divide by $10^9$ to get $40\\,\\mathrm{GPa}$."
+    }[lesson.id];
+    const {equations,visual}=lesson.notebook;
+    const worked = lesson.id === "conservation-of-linear-momentum" ? [
+      {title:"Carts moving in opposite directions",lines:[
+        "A 2 kg cart moves right at 4 m/s and a 1 kg cart moves left at 2 m/s. They stick together. External impulse is negligible.",
+        "Take right as positive. Write the initial velocities as $+4$ and $-2$ m/s.",
+        "Initial momentum is $2(+4)+1(-2)=8-2=+6$ kg·m/s.",
+        "The joined mass is $2+1=3$ kg. Equating final and initial momentum gives $3v=+6$, so $v=+2$ m/s to the right.",
+      ]},
+      {title:"Recoil from rest",lines:[
+        "Two skaters of masses 40 kg and 60 kg are initially at rest. The 40 kg skater moves left at 3 m/s after they push apart. Ignore external horizontal impulse.",
+        "Take right as positive. Total momentum remains zero, so $40(-3)+60v=0$.",
+        "The first skater has momentum $-120$ kg·m/s. Therefore $60v=+120$ and $v=+2$ m/s to the right.",
+      ]},
+    ] : lesson.notebook.worked;
+    const items = rows => rows.map(row=>`<li>${paragraph(row)}</li>`).join("");
+    return header(lesson.unit, lesson.title) +
+      '<div class="exam-jump"><button type="button" data-exam-jump>Go to lesson exam</button></div>' +
+      '<div class="stack student-physics">' +
+      `<section class="panel"><h2>Learn the idea</h2>${starter ? "<p>"+paragraph(starter)+"</p>" : ""}
+        ${lesson.teach.map(row=>`<p>${paragraph(row)}</p>`).join("")}</section>` +
+      (lesson.terms.length ? `<section class="panel"><h2>Key terms</h2><ul>${items(lesson.terms)}</ul></section>` : "") +
+      (equations.length ? '<section class="panel"><h2>Equations and units</h2>' + equations.map(group=>
+        `<div class="study-physics-group">${group.title ? "<h3>"+escape(group.title)+"</h3>" : ""}<ul>${items(group.lines)}</ul></div>`).join("") + '</section>' : "") +
+      (worked.length ? '<section class="panel"><h2>Worked examples</h2>' + worked.map(group=>
+        `<div class="study-physics-group">${group.title ? "<h3>"+escape(group.title)+"</h3>" : ""}<ol>${items(group.lines)}</ol></div>`).join("") + '</section>' : "") +
+      (visual?.caption ? `<section class="panel"><h2>${escape(visual.title)}</h2><p>${paragraph(visual.caption)}</p></section>` : "") +
+      window.physicsSimulations.card(lesson.id) + (lesson.lab ? labCard(lesson.lab) : "") + '</div>';
   }
   function labCard(type) {
     if (type === "oscillation") return `<section class="panel lab" data-lab="oscillation"><h2>Explore oscillation phase</h2>
@@ -195,6 +232,8 @@
     panel.querySelector("[data-graph-summary]").textContent = description;
   }
   function plan() {
+    if (student) return header("WPH11", "11-day study plan") +
+      '<a class="button primary" href="../index.html#plan/physics">Open the Physics study plan</a>';
     return header("WPH11 · Materials", "11-day study plan", "Work through the Materials lessons, both practicals, and exam-style questions. Tick each day after reviewing your mistakes.") +
       `<div class="day-grid">${days.map((day, index) => `<article class="panel day"><p class="eyebrow">Day ${index + 1}</p><h2>${escape(day.title)}</h2><p>${escape(day.work)}</p><div class="resources">${day.ids.map(id => link("lesson/" + id, byId.get(id).title)).join("")}${index >= 9 ? '<a href="notes/chapter-2.pdf#page=16">Materials practice papers (PDF)</a>' : ""}</div><label><input type="checkbox" data-day="${index}" ${state.days[index] ? "checked" : ""}>Day ${index + 1} complete</label></article>`).join("")}</div>`;
   }
@@ -226,6 +265,7 @@
     else if (route === "formulas") main.innerHTML = formulas();
     else main.innerHTML = home();
     main.querySelectorAll("[data-lab]").forEach(drawLab);
+    if (student) window.physicsSimulations.mount(main);
   }
   function parseNumber(value) {
     const normalized = value.trim().replace(/−/g, "-").replace(/,/g, "")
