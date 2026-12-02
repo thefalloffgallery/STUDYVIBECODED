@@ -3,6 +3,8 @@
   const { units, lessons, days, resources, book } = window.physicsCourse;
   const main = document.querySelector("main");
   const student = document.body.hasAttribute("data-student");
+  const graphInk = student ? "#e5ece8" : "#202020";
+  const graphAccent = student ? "#a0ceb9" : "#616161";
   const byId = new Map(lessons.map(lesson => [lesson.id, lesson]));
   const storageKey = "physics-study-room-v1";
   const emptyState = { complete: {}, days: {}, recent: "" };
@@ -147,7 +149,7 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.strokeStyle = "#777";
     ctx.beginPath(); ctx.moveTo(x, 32); ctx.lineTo(x, 207); ctx.moveTo(x, base); ctx.lineTo(end, base); ctx.stroke();
-    ctx.fillStyle = "#202020"; ctx.font = "13px sans-serif";
+    ctx.fillStyle = graphInk; ctx.font = "13px sans-serif";
     ctx.fillText({velocity:"v / m s⁻¹", acceleration:"a / m s⁻²", displacement:"s / m"}[mode], 12, 22);
     ctx.fillText("t / s", end - 12, base + 38);
     canvas.setAttribute("aria-label", mode + " versus time graph");
@@ -168,7 +170,7 @@
     }
     const ordinate = t => viscous ? terminal * (1 - Math.exp(-t / tau)) :
       mode === "acceleration" ? value : mode === "displacement" ? 0.5 * value * t * t : value * t;
-    ctx.strokeStyle = "#222"; ctx.lineWidth = 2.5; ctx.beginPath();
+    ctx.strokeStyle = graphAccent; ctx.lineWidth = 2.5; ctx.beginPath();
     for (let i = 0; i <= 100; i++) {
       const t = i / 100 * duration;
       const y = base - ordinate(t) * map;
@@ -190,7 +192,7 @@
     const x0 = 40, w = canvas.width - 58, y0 = 111;
     ctx.strokeStyle = "#777";
     ctx.beginPath(); ctx.moveTo(x0, 30); ctx.lineTo(x0, 185); ctx.moveTo(x0, y0); ctx.lineTo(x0 + w, y0); ctx.stroke();
-    ctx.fillStyle = "#202020"; ctx.font = "13px sans-serif";
+    ctx.fillStyle = graphInk; ctx.font = "13px sans-serif";
     ctx.fillText("+1", 17, y0 - 55); ctx.fillText("0", 20, y0 + 5); ctx.fillText("−1", 17, y0 + 65);
     for (let t = 1; t <= 4; t++) {
       const x = x0 + t * w / 4;
@@ -198,8 +200,8 @@
     }
     ctx.fillText("time / s", canvas.width - 61, 184);
     for (const [wave, color, text, legendY] of [
-      [Math.cos, "#171717", "Displacement / peak", 206],
-      [phase => -Math.sin(phase), "#616161", "Velocity / peak (dashed)", 225],
+      [Math.cos, graphInk, "Displacement / peak", 206],
+      [phase => -Math.sin(phase), graphAccent, "Velocity / peak (dashed)", 225],
     ]) {
       ctx.strokeStyle = color; ctx.lineWidth = 2.3; ctx.setLineDash(legendY === 225 ? [6,4] : []); ctx.beginPath();
       for (let i = 0; i <= 160; i++) {
@@ -226,7 +228,7 @@
       dwarf: [12500, .012, "Hot white dwarf: faint despite its high surface temperature because its emitting area is small."],
     };
     ctx.strokeStyle = "#777"; ctx.beginPath(); ctx.moveTo(x0, 32); ctx.lineTo(x0, base); ctx.lineTo(x0+w, base);ctx.stroke();
-    ctx.font = "13px sans-serif"; ctx.fillStyle = "#202020";
+    ctx.font = "13px sans-serif"; ctx.fillStyle = graphInk;
     ctx.fillText("L / solar luminosity", 9, 21);
     for (const [tick,label] of [[1e-4,"10⁻⁴"],[.01,"10⁻²"],[1,"1"],[100,"10²"],[10000,"10⁴"]]) ctx.fillText(label, 14, y(tick) + 4);
     for (const t of [30000,6000,3000]) ctx.fillText(String(t), x(t) - 20, 200);
@@ -235,7 +237,7 @@
     ctx.strokeStyle = "#aaa"; ctx.lineWidth=6;ctx.beginPath();
     band.forEach(([t,b], i) => {if(i===0)ctx.moveTo(x(t),y(b));else ctx.lineTo(x(t),y(b));});ctx.stroke();
     const [temperature, brightness, description] = stars[selected];
-    ctx.fillStyle="#202020";ctx.beginPath();ctx.arc(x(temperature),y(brightness),6,0,2*Math.PI);ctx.fill();
+    ctx.fillStyle=graphInk;ctx.beginPath();ctx.arc(x(temperature),y(brightness),6,0,2*Math.PI);ctx.fill();
     panel.querySelector("[data-graph-summary]").textContent = description;
   }
   function plan() {

@@ -1,40 +1,42 @@
 body[data-student]{
-  color-scheme:light;
-  --bg:#f4f7f5;
-  --surface:#fff;
-  --surface-2:#edf4f0;
-  --border:#cbd9d3;
-  --ink:#172923;
-  --muted:#486056;
-  --violet:#155e4b;
-  --light:#163e34;
-  --green:#176047;
-  --pink:#a22b48;
+  color-scheme:dark;
+  --bg:#101614;
+  --surface:#19211e;
+  --surface-2:#22302a;
+  --border:#354740;
+  --ink:#e5ece8;
+  --muted:#adbdb5;
+  --violet:#94c9b5;
+  --light:#daeae2;
+  --green:#a1d6bd;
+  --pink:#efa9b8;
+  --control-bg:#131b18;
+  --accent-ink:#10251d;
   --max:1080px;
   font-family:"Segoe UI",system-ui,sans-serif;
   line-height:1.65
 }
-[data-student] .top{background:#fff}
+[data-student] .top{background:var(--surface)}
 [data-student] .top-inner{min-height:68px}
-[data-student] .brand-icon{color:#fff;background:#155e4b;border-radius:8px}
+[data-student] .brand-icon{color:var(--accent-ink);background:var(--violet);border-radius:8px}
 [data-student] .top nav a{display:inline-flex;align-items:center;min-height:42px;color:var(--ink)}
 [data-student] .top nav a[aria-current=page]{color:var(--violet);font-weight:750;text-decoration:underline}
 [data-student] main{padding-top:2rem}
 [data-student] h1{font-family:Georgia,serif;font-weight:700;letter-spacing:-.035em;line-height:1.12}
 [data-student] .eyebrow,[data-student] .code{letter-spacing:.05em}
-[data-student] .hero{background:#eef5ef;border-radius:14px;padding:1.5rem 1.7rem;gap:1.3rem}
+[data-student] .hero{background:#1c2923;border-radius:14px;padding:1.5rem 1.7rem;gap:1.3rem}
 [data-student] .hero .lead,[data-student] .lead{color:var(--muted)}
-[data-student] .hero-aside{background:white;border-color:var(--border);border-radius:10px}
+[data-student] .hero-aside{background:var(--surface);border-color:var(--border);border-radius:10px}
 [data-student] .coverage-shortcut{display:table;margin-top:.7rem}
 [data-student] .plan-start{margin:0 0 .8rem}
 [data-student] .coverage-tabs{margin:.6rem 0 1rem}
 [data-student] .panel,[data-student] .unit-card{border-radius:10px}
 [data-student] .button,[data-student] button{border-radius:7px}
 [data-student] .button.primary,[data-student] button.primary,
-[data-student] .day-picker .primary.finished,[data-student] .question-index button[aria-current=true]{background:var(--violet);color:white;border-color:var(--violet)}
+[data-student] .day-picker .primary.finished,[data-student] .question-index button[aria-current=true]{background:var(--violet);color:var(--accent-ink);border-color:var(--violet)}
 [data-student] .time-field input,[data-student] input[type=text],[data-student] input[type=search],
-[data-student] input[type=number],[data-student] select,[data-student] textarea{background:white;color:var(--ink);border-color:#809b8d}
-[data-student] .formula{background:#edf4f0;color:var(--ink);border-color:var(--border)}
+[data-student] input[type=number],[data-student] select,[data-student] textarea{background:var(--control-bg);color:var(--ink);border-color:#718e80}
+[data-student] .formula,[data-student] .student-physics .lab canvas{background:var(--control-bg);color:var(--ink);border-color:var(--border)}
 [data-student] .lesson-layout{grid-template-columns:minmax(0,1fr) minmax(160px,240px)}
 [data-student] .lesson-layout>.stack:first-child,[data-student] .student-physics,.physics-lesson>.lesson-exam{width:100%;max-width:76ch}
 [data-student] .crumb + .button{margin-left:.6rem}
@@ -42,13 +44,13 @@ body[data-student]{
 [data-student] .lesson-breadcrumbs .crumb{margin:0}
 [data-student] .lesson-plan-return{font-size:.92rem}
 [data-student] .lesson-toolbar{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:.1rem}
-[data-student] .lesson-example{background:#f2f7f2;border-left:4px solid #2b7962}
-[data-student] .lesson-video{background:#f8fbf9}
+[data-student] .lesson-example{background:#1b2923;border-left:4px solid #5f9d85}
+[data-student] .lesson-video{background:var(--surface)}
 [data-student] .lesson-video summary{min-height:40px;padding:.35rem 0}
 [data-student] .method-review,[data-student] .question-review{border-color:var(--border)}
-[data-student] .hint{color:#155e4b}
+[data-student] .hint{color:var(--violet)}
 [data-student] button:focus-visible,[data-student] a:focus-visible,[data-student] input:focus-visible,
-[data-student] select:focus-visible,[data-student] summary:focus-visible{outline:3px solid #007b65;outline-offset:3px}
+[data-student] select:focus-visible,[data-student] summary:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
 @media(max-width:840px){
   [data-student] .lesson-layout{grid-template-columns:minmax(0,1fr)}
 }
