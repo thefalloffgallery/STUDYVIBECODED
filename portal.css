@@ -1,0 +1,27 @@
+.choices,.subject-grid,.blocks{display:grid;gap:.85rem}
+.choices{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:1.25rem}
+.subject-grid,.blocks{grid-template-columns:repeat(2,minmax(0,1fr))}
+.choice{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0}
+.choice span{font-size:.82rem;font-weight:500;opacity:.85}
+.home-hero{grid-template-columns:1.45fr 1fr}
+.planner-head{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start}
+.scope{margin:.75rem 0 1rem}
+.mode-tabs{display:flex;gap:.55rem;flex-wrap:wrap}
+.day-picker{display:flex;flex-wrap:wrap;gap:.45rem;list-style:none;padding:0;margin:.55rem 0 1rem}
+.day-picker .button{padding:.3rem .6rem;min-width:2.7rem;min-height:43px}
+.day-picker .finished{border-color:#729f8d;color:var(--green)}
+.day-picker .primary.finished{color:#23193e}
+.plan-overview{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.time-field{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.time-field input{color:var(--ink);background:#141824;border:1px solid var(--border);border-radius:8px;padding:.4rem .7rem;font:inherit}
+.blocks{margin:.9rem 0}
+.study-block{display:grid;align-content:start;gap:.55rem}
+.study-block h3{line-height:1.35}
+.study-block ul{margin:.1rem 0 .35rem;display:grid;gap:.2rem}
+.study-block label{display:flex;align-items:center;gap:.55rem;border-top:1px solid var(--border);padding-top:.65rem;margin-top:.4rem}
+.study-block input{accent-color:var(--violet);width:1.05rem;height:1.05rem}
+.wide-panel{max-width:72ch}
+.study-link{color:var(--violet)}
+.panel .coverage-list{list-style:none;padding:0;margin-top:.7rem}.coverage-list li{display:grid;grid-template-columns:3rem minmax(0,1fr);gap:.35rem;padding:.4rem 0;border-top:1px solid var(--border)}.coverage-code{color:var(--muted);font-variant-numeric:tabular-nums}
+@media(max-width:700px){.home-hero,.subject-grid,.blocks{grid-template-columns:1fr}.planner-head{display:block}.mode-tabs{margin:.8rem 0}}
+@media(max-width:480px){.choices{grid-template-columns:1fr}.choice{min-height:48px}.mode-tabs .button{padding:.38rem .58rem}}
