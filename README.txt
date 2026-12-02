@@ -11,6 +11,10 @@ Course content, the planner, lesson exams, worked tutor steps and PDF notes
 work offline. Pearson past
 papers and mark schemes require an internet connection.
 
+Open “If you’re finished” for mixed practice, one-lesson drills, timed mocks,
+official past papers, and topic progress. The tab records marks checked there.
+Written and official-paper answers use self-marking.
+
 For self-hosting, serve the extracted folder using any static web server.
 If Python is installed, for local use run:
 
