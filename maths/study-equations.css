@@ -1,0 +1,16 @@
+.equation-example{min-width:0;padding:.7rem .8rem;margin:.65rem 0;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+.equation-example:last-child{margin-bottom:0}
+.equation-example .formula{margin:0 0 .6rem;padding:.55rem .7rem;background:#111520;border:1px solid var(--border);border-radius:8px;overflow:auto;color:var(--ink)}
+.equation-example .equation-prompt{font-weight:650;overflow-wrap:anywhere;overflow-x:auto}
+.equation-practice{margin:.35rem 0 0;padding:.3rem 0 0}
+.equation-practice summary,.equation-group summary{min-height:30px;color:var(--violet);cursor:pointer;font-weight:670}
+.equation-practice p{overflow:auto;overflow-wrap:anywhere}
+.equation-practice .actions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0}
+.equation-practice .method-status{color:var(--muted);font-size:.9rem}
+.equation-practice .method-status:empty{margin:0}
+.equation-practice .method-steps{padding-left:1.4rem}
+.equation-group{min-width:0;margin:.55rem 0 0}
+.equation-group:first-of-type{margin-top:.3rem}
+.plan-equations{min-width:0;margin:.4rem 0}
+.plan-equations h4{margin:.2rem 0;font-size:1.05rem}
+[data-equation-heading]{scroll-margin-top:1rem}

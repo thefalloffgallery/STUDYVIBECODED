@@ -15,15 +15,9 @@
     try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {}
   }
 
-  const escape = value => String(value).replace(/[&<>"']/g, letter => (
-    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[letter]
-  ));
+  const { escape, paragraph, stepReveal, example:equationExample, examples, groups } = window.studyEquations;
   const link = (hash, title, kind = "") => `<a class="${kind}" href="#${hash}">${escape(title)}</a>`;
   const lessonLink = lesson => `<a class="lesson-link" href="#lesson/${lesson.id}"><span>${escape(lesson.title)}</span>${state.complete[lesson.id] ? "<small>Completed</small>" : ""}</a>`;
-  const math = value => window.katex ? katex.renderToString(value, { throwOnError: false, output: "htmlAndMathml" }) : escape(value);
-  const paragraph = value => value.split(/\$([^$]+)\$/g)
-    .map((part, index) => index % 2 ? math(part) : escape(part)).join("");
-  const formula = value => `<div class="formula">${math(value)}</div>`;
   const header = (code, title, caption = "") => `<header class="page-head"><div class="eyebrow">${escape(code)}</div><h1>${escape(title)}</h1>${caption ? `<p class="lead">${escape(caption)}</p>` : ""}</header>`;
   const progressCount = () => lessons.filter(lesson => state.complete[lesson.id]).length;
   const markNames = { M1: "Method mark", A1: "Accuracy mark", B1: "Independent mark" };
@@ -42,7 +36,7 @@
         const completed = chapter.ids.filter(id => state.complete[id]).length;
         return `<a class="unit-card" href="#chapter/${chapter.id}"><span class="code">Chapter ${index + 1}</span><h3>${escape(chapter.title)}</h3><span class="muted">${completed} / ${chapter.ids.length} lessons complete</span></a>`;
       }).join("")}</div></section>
-      <section class="section"><h2>Study resources</h2><div class="resources">${link("formulas", "Formula library")}${link("coach", "Problem coach")}${link("exam", "Past paper and marking")}${resources.slice(3).map(item => `<a href="${escape(item.url)}">${escape(item.title)}</a>`).join("")}</div></section>`;
+      <section class="section"><h2>Study resources</h2><div class="resources">${link("formulas", "Equation practice and formula library")}${link("coach", "Problem coach")}${link("exam", "Past paper and marking")}${resources.slice(3).map(item => `<a href="${escape(item.url)}">${escape(item.title)}</a>`).join("")}</div></section>`;
   }
   function unitPage(unit) {
     return link("home", "All topics", "crumb") + header(unit.id, unit.title, unit.desc) +
@@ -82,41 +76,34 @@
         <p><strong>Check.</strong> ${paragraph(check)}</p><p><strong>Watch for.</strong> ${paragraph(trap)}</p></details>
     </section>`;
   }
-  function stepReveal(steps) {
-    return `<div class="actions"><button class="primary" type="button" data-method-next>Reveal step 1</button>
-      <button type="button" data-method-all>Show all steps</button>
-      <button type="button" data-method-reset hidden>Hide steps</button></div>
-      <p class="method-status" role="status"></p>
-      <ol class="method-steps">${steps.map(step => `<li hidden>${step}</li>`).join("")}</ol>`;
-  }
-  function equationExample(value, {prompt, steps}) {
-    return `<div class="equation-example">
-      ${formula(value)}
-      <details class="method-path equation-practice"><summary>Try a question</summary>
-        <p>${paragraph(prompt)}</p>
-        ${stepReveal(steps.map(step => `<p class="method-work">${paragraph(step)}</p>`))}
-      </details>
-    </div>`;
+  function equationPanel(lesson) {
+    return `<section class="panel" data-equation-panel><h2 data-equation-heading tabindex="-1">Equation practice</h2>
+      <p class="muted">Try each question, then reveal the worked solution one step at a time.</p>
+      ${examples(lesson)}</section>`;
   }
   function lessonPage(lesson) {
     const chapter = book.find(item => item.ids.includes(lesson.id));
     const next = lessons[lessons.indexOf(lesson) + 1];
     return link("chapter/" + chapter.id, chapter.title, "crumb") + header("WMA11/01 · " + lesson.id.replace("p1-", "").replace("-", "."), lesson.title) +
-      '<div class="exam-jump"><button type="button" data-working-jump>Show exam-style working</button> <button type="button" data-exam-jump>Go to lesson exam</button></div>' +
-      `<div class="lesson-layout"><div class="stack"><section class="panel"><h2>Learn the idea</h2>${lesson.teach.map(text => `<p>${paragraph(text)}</p>`).join("")}</section>${lesson.example?.length
+      '<div class="exam-jump"><button class="primary" type="button" data-equation-jump>Start equation practice</button><button type="button" data-working-jump>Show exam-style working</button><button type="button" data-exam-jump>Go to lesson exam</button></div>' +
+      `<div class="lesson-layout"><div class="stack"><section class="panel"><h2>Learn the idea</h2>${lesson.teach.map(text => `<p>${paragraph(text)}</p>`).join("")}</section>
+        ${equationPanel(lesson)}
+        ${lesson.example?.length
         ? `<section class="panel"><h2>Worked example</h2><p>${paragraph(lesson.example[0])}</p><ol>${lesson.example.slice(1).map(text => `<li>${paragraph(text)}</li>`).join("")}</ol></section>` : ""}
         ${examWorking(lesson.examMethod)}
         ${lesson.extension ? `<section class="panel"><h2>Try another problem</h2><p>${paragraph(lesson.extension.prompt)}</p><details><summary>Check the method</summary><p>${paragraph(lesson.extension.solution)}</p></details></section>` : ""}
         ${lesson.bridge ? `<section class="panel" id="exam-bridge"><p class="eyebrow">Link two methods</p><h2>${escape(lesson.bridge.title)}</h2><ol>${lesson.bridge.steps.map(text => `<li>${paragraph(text)}</li>`).join("")}</ol></section>${checkCard(lesson, "bridge")}` : ""}
         ${window.lessonExams.render(lesson, paragraph)}</div>
-        <aside class="stack">${lesson.formulas.length ? `<section class="panel"><h2>Equations</h2>${lesson.formulas.map((value, index) => equationExample(value, lesson.equationPractice[index])).join("")}</section>` : ""}
+        <aside class="stack">
         ${lesson.terms?.length ? `<section class="panel"><h2>Key terms</h2><ul>${lesson.terms.map(text => `<li>${paragraph(text)}</li>`).join("")}</ul></section>` : ""}
         <section class="panel"><h2>Your progress</h2><p>${state.complete[lesson.id] ? "You’ve completed this lesson." : "Mark this lesson complete when you can explain the idea and solve the check."}</p>
         <div class="actions"><button type="button" data-complete="${lesson.id}" aria-pressed="${Boolean(state.complete[lesson.id])}">${state.complete[lesson.id] ? "Mark as unfinished" : "Mark complete"}</button>${next ? link("lesson/" + next.id, "Next lesson", "button") : link("chapter/" + chapter.id, "Back to chapter", "button")}</div></section></aside></div>`;
   }
   function plan() {
     return header("WMA11/01 · Revision sprint", "11-day study plan", "Build the basics, practise one topic at a time, then sit a full timed paper. Tick each day after reviewing mistakes.") +
-      `<div class="day-grid">${days.map((day, index) => `<article class="panel day"><p class="eyebrow">Day ${index + 1}</p><h2>${escape(day.title)}</h2><p>${escape(day.work)}</p><div class="resources">${day.ids.map(id => link("lesson/" + id, byId.get(id).title)).join("")}${index === 9 ? '<a href="#exam">Past paper and marking</a>' : ""}${index === 10 ? '<a href="#review">My mistake review</a>' : ""}</div><label><input type="checkbox" data-day="${index}" ${state.days[index] ? "checked" : ""}>Day ${index + 1} complete</label></article>`).join("")}</div>`;
+      `<div class="day-grid">${days.map((day, index) => `<article class="panel day"><p class="eyebrow">Day ${index + 1}</p><h2>${escape(day.title)}</h2><p>${escape(day.work)}</p><div class="resources">${day.ids.map(id => link("lesson/" + id, byId.get(id).title)).join("")}${index === 9 ? '<a href="#exam">Past paper and marking</a>' : ""}${index === 10 ? '<a href="#review">My mistake review</a>' : ""}</div>
+      ${day.ids.length ? `<section class="plan-equations"><h3>Equation practice for today</h3>${groups(day.ids.map(id => byId.get(id)))}</section>` : ""}
+      <label><input type="checkbox" data-day="${index}" ${state.days[index] ? "checked" : ""}>Day ${index + 1} complete</label></article>`).join("")}</div>`;
   }
   function practice(selected) {
     const unit = units.find(item => item.id === selected) || units[0];
@@ -124,7 +111,8 @@
     return header("Practice", "Guided question drills", "Try an answer, reveal a hint, then compare your working with the solution.") +
       `<div class="resources">${link("review", "My mistake review")}</div>` +
       `<div class="controls quiz-menu"><label>Topic<select id="drill-unit">${units.map(item => `<option value="${item.id}" ${item.id === unit.id ? "selected" : ""}>${item.id} · ${escape(item.title)}</option>`).join("")}</select></label></div>
-      <div class="stack">${eligible.map(lesson => `<div>${link("lesson/" + lesson.id, lesson.title)}${checkCard(lesson)}</div>`).join("")}</div>`;
+      <section class="panel"><h2>Equation practice for this topic</h2>${groups(eligible)}</section>
+      <div class="stack section">${eligible.map(lesson => `<div>${link("lesson/" + lesson.id, lesson.title)}${checkCard(lesson)}</div>`).join("")}</div>`;
   }
   function review() {
     const missed = lessons.filter(lesson => state.review[lesson.id] || state.review[lesson.id + ":bridge"]);
@@ -134,7 +122,7 @@
   }
   function practiceLesson(lesson) {
     return link("review", "My mistake review", "crumb") + header("Practice", lesson.title) +
-      `<div class="stack">${checkCard(lesson)}${lesson.bridge ? checkCard(lesson, "bridge") : ""}</div>`;
+      `<div class="stack">${checkCard(lesson)}${lesson.bridge ? checkCard(lesson, "bridge") : ""}${equationPanel(lesson)}</div>`;
   }
   function formulas() {
     const entries = lessons.flatMap(lesson => lesson.formulas.map((value, index) => ({ lesson, value, exercise:lesson.equationPractice[index] })));
@@ -216,23 +204,10 @@
       heading.scrollIntoView({block:"start"});
       heading.focus({preventScroll:true});
     }
-    const methodButton = event.target.closest("[data-method-next], [data-method-all], [data-method-reset]");
-    if (methodButton) {
-      const method = methodButton.closest(".method-path");
-      const steps = [...method.querySelectorAll(".method-steps li")];
-      const shown = steps.filter(step => !step.hidden).length;
-      const reset = methodButton.hasAttribute("data-method-reset");
-      const count = reset ? 0 : methodButton.hasAttribute("data-method-all") ? steps.length : shown + 1;
-      steps.forEach((step, i) => { step.hidden = i >= count; });
-      const next = method.querySelector("[data-method-next]");
-      const all = method.querySelector("[data-method-all]");
-      const hide = method.querySelector("[data-method-reset]");
-      next.textContent = `Reveal step ${count + 1}`;
-      next.hidden = all.hidden = count === steps.length;
-      hide.hidden = count === 0;
-      method.querySelector(".method-status").textContent = count ? `${count} of ${steps.length} steps shown` : "Steps hidden";
-      if (count === steps.length) hide.focus({preventScroll:true});
-      if (reset) next.focus({preventScroll:true});
+    if (event.target.closest("[data-equation-jump]")) {
+      const heading = main.querySelector("[data-equation-heading]");
+      heading.scrollIntoView({block:"start"});
+      heading.focus({preventScroll:true});
     }
     const complete = event.target.closest("[data-complete]");
     if (complete) {

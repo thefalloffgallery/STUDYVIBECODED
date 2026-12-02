@@ -3,6 +3,7 @@
   const root = document.querySelector("main");
   const subjectOnly = document.body.dataset.subject;
   const courseName = subjectOnly === "physics" ? "WPH11 Mechanics and Materials" : "WMA11 Pure Maths 1";
+  const mathsLessons = new Map((window.pureMathsCourse?.lessons || []).map(lesson => [lesson.id,lesson]));
   const key = "edexcel-two-subjects-plan-v1" + (subjectOnly ? "-" + subjectOnly : "");
   const labels = { physics: "Physics", maths: "Maths", both: "Both subjects" };
   const sources = {
@@ -20,7 +21,8 @@
     maths: ["October 2024 mark scheme", sources.maths + "wma11-01-rms-20250116.pdf"],
   };
   const block = (subject, title, minutes, work, lessons = [], resources = []) => (
-    { subject, title, minutes, work, links: [...lessons.map(([title, id]) => [title, courseLink(subject, id)]), ...resources] }
+    { subject, title, minutes, work, lessonIds:lessons.map(([, id]) => id),
+      links: [...lessons.map(([title, id]) => [title, courseLink(subject, id)]), ...resources] }
   );
   const p = (...args) => block("physics", ...args);
   const m = (...args) => block("maths", ...args);
@@ -66,7 +68,8 @@
     [p("Mark and repair Physics gaps", 60, "Use the scheme to mark your paper. Redo two weak questions from fresh diagrams, then explain each error in one sentence.",
       [], [marks.physics, ["Guided Physics checks","physics/index.html#practice/WPH11"]]),
      m("Mark and repair Maths gaps", 60, "Separate arithmetic slips from missing methods. Redo each missed method without the solution, then try it with changed numbers.",
-      [], [marks.maths, ["My mistake review","maths/index.html#review"],["Problem coach","maths/index.html#coach"]])],
+      [["Solving inequalities","p1-1-9"],["Triangle rules","p1-3-1"],["Tangents and normals","p1-4-3"],["Finding curves","p1-5-2"]],
+      [marks.maths, ["My mistake review","maths/index.html#review"],["Problem coach","maths/index.html#coach"]])],
   ];
   let state = { mode: "both", day: 1, done: {}, times: {} };
   try { state = { ...state, ...(JSON.parse(localStorage.getItem(key) || "{}")) }; } catch {}
@@ -116,8 +119,11 @@
     const cards = visible.map(item => {
       const timing = timeLabel(startTime,elapsed,item.minutes);
       elapsed += item.minutes + rest;
+      const equations = item.subject === "maths" ? item.lessonIds.map(id => mathsLessons.get(id)).filter(Boolean) : [];
       return `<article class="panel study-block"><p class="eyebrow">${labels[item.subject]} · ${timing}</p><h3>${item.title}</h3><p>${item.work}</p>
         <ul>${item.links.map(([title,url]) => `<li>${href(url,title,"study-link")}</li>`).join("")}</ul>
+        ${equations.length ? `<section class="plan-equations" data-plan-equations><h4>Equation practice for today</h4>
+        ${window.studyEquations.groups(equations)}</section>` : ""}
         <label><input type="checkbox" data-subject="${item.subject}" ${state.done[`${day}/${item.subject}`] ? "checked" : ""}>Mark ${labels[item.subject]} done for day ${day}</label></article>`;
     }).join("");
     return `<div class="planner-head"><header class="page-head"><p class="eyebrow">Your revision schedule</p><h1>11-day study plan</h1>
