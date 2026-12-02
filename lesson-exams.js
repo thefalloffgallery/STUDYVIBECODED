@@ -1,6 +1,8 @@
 (() => {
   "use strict";
   const data = window.lessonExamData || {};
+  const isMaths = Boolean(window.pureMathsCourse);
+  const size = 3;
   const storageKey = "edexcel-lesson-exams-v1-" + (window.physicsCourse ? "physics" : "maths");
   let best = {};
   try { best = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
@@ -15,32 +17,48 @@
     return order;
   }
 
-  function questionHtml(lessonId) {
-    return data[lessonId].map((question, index) => {
+  const questionsFor = (lessonId, set = 0) => data[lessonId].slice(set * size, (set + 1) * size);
+
+  function questionHtml(paper) {
+    return paper.map((question, index) => {
       const controls = shuffled(question.choices.length).map(choice => (
         '<label><input type="radio" name="question-' + index + '" value="' + choice + '" required><span>' +
         renderText(question.choices[choice]) + '</span></label>'
       )).join("");
       return '<fieldset class="answer-options exam-question" data-question="' + index + '">' +
         '<legend><span class="eyebrow">Question ' + (index + 1) + '</span><span>' + renderText(question.prompt) +
-        '</span></legend>' + controls + '<div data-question-result hidden></div></fieldset>';
+        '</span></legend>' + controls +
+        (isMaths ? '<details data-exam-preview><summary>Show all steps</summary>' +
+        '<p class="muted">Opening the solution makes this a guided attempt. You can still submit it for feedback.</p>' +
+        '<ol class="exam-steps">' + question.steps.map(step => '<li>' + renderText(step) + '</li>').join("") +
+        '</ol></details>' : '') + '<div data-question-result hidden></div></fieldset>';
     }).join("");
   }
 
   function render(lesson, paragraph) {
-    const paper = data[lesson.id];
-    if (!paper) return "";
+    if (!data[lesson.id]) return "";
+    const paper = questionsFor(lesson.id);
+    const sets = Math.ceil(data[lesson.id].length / size);
     renderText = paragraph;
     const score = Number.isInteger(best[lesson.id]) ? "Best score: " + best[lesson.id] + "/" + paper.length + "." : "";
     return '<section class="panel lesson-exam" aria-label="Lesson exam"><h2 tabindex="-1">Lesson exam</h2>' +
-      '<p>' + paper.length + ' multiple-choice questions. Submit your answers to get your score and open the tutor’s worked steps.</p>' +
-      '<p class="muted" data-prior-best>' + score + '</p><form data-lesson-exam="' + lesson.id + '">' +
-      '<div data-exam-questions>' + questionHtml(lesson.id) + '</div>' +
+      '<p>' + paper.length + (isMaths
+        ? ' multiple-choice questions. Try them on your own, or use Show all steps under any question for guided practice.'
+        : ' multiple-choice questions. Submit your answers to get your score and open the tutor’s worked steps.') + '</p>' +
+      '<p class="muted" data-prior-best>' + score + '</p><form data-lesson-exam="' + lesson.id + '" data-set="0">' +
+      (sets > 1 ? '<div class="actions"><button type="button" data-exam-refresh>New questions</button>' +
+      '<p class="muted" data-exam-set role="status">Set 1 of ' + sets + '</p></div>' : '') +
+      '<div data-exam-questions>' + questionHtml(paper) + '</div>' +
       '<div class="actions"><button class="primary" type="submit">Mark lesson exam</button>' +
       '<button type="button" data-exam-review hidden>Review first mistake</button>' +
       '<button type="button" data-exam-retry hidden>Try the exam again</button></div>' +
       '<p class="feedback" data-exam-score role="status" aria-live="polite" tabindex="-1"></p></form></section>';
   }
+
+  document.addEventListener("toggle", event => {
+    const preview = event.target;
+    if (preview.matches("[data-exam-preview]") && preview.open) preview.closest("form").dataset.guided = "true";
+  }, true);
 
   document.addEventListener("submit", event => {
     const form = event.target;
@@ -48,13 +66,15 @@
     event.preventDefault();
     if (form.dataset.marked === "true") return;
     const lessonId = form.dataset.lessonExam;
-    const paper = data[lessonId];
+    const paper = questionsFor(lessonId, Number(form.dataset.set));
     const answers = new FormData(form);
     if (paper.some((_, index) => !answers.has("question-" + index))) return;
+    const guided = form.dataset.guided === "true" || Boolean(form.querySelector("[data-exam-preview][open]"));
     const score = paper.reduce((sum, question, index) => {
       const correct = Number(answers.get("question-" + index)) === question.answer;
       const box = form.querySelector('[data-question="' + index + '"]');
       box.querySelectorAll("input").forEach(input => { input.disabled = true; });
+      box.querySelector("[data-exam-preview]")?.remove();
       const result = box.querySelector("[data-question-result]");
       result.hidden = false;
       result.innerHTML = '<p class="feedback" data-state="' + (correct ? "correct" : "incorrect") + '">' +
@@ -64,7 +84,7 @@
         '<button type="button" data-step-all>Show all steps</button></div>';
       return sum + Number(correct);
     }, 0);
-    if (!Number.isInteger(best[lessonId]) || score > best[lessonId]) {
+    if (!guided && (!Number.isInteger(best[lessonId]) || score > best[lessonId])) {
       best[lessonId] = score;
       try { localStorage.setItem(storageKey, JSON.stringify(best)); } catch {}
     }
@@ -74,10 +94,14 @@
     const review = form.querySelector("[data-exam-review]");
     review.hidden = false;
     review.textContent = score < paper.length ? "Review first mistake" : "Review the working";
-    form.closest(".lesson-exam").querySelector("[data-prior-best]").textContent =
-      "Best score: " + best[lessonId] + "/" + paper.length + ".";
+    if (Number.isInteger(best[lessonId])) {
+      form.closest(".lesson-exam").querySelector("[data-prior-best]").textContent =
+        "Best score: " + best[lessonId] + "/" + paper.length + ".";
+    }
     const status = form.querySelector("[data-exam-score]");
-    status.textContent = "You scored " + score + "/" + paper.length + ". Open the tutor’s working under any question.";
+    status.textContent = guided ? "Guided attempt: " + score + "/" + paper.length + ". Best score uses independent attempts."
+      : "You scored " + score + "/" + paper.length + ". " +
+        (isMaths && score === paper.length ? "Try a new set to check you can do it again." : "Open the tutor’s working under any question.");
     status.focus({preventScroll: true});
   });
 
@@ -87,16 +111,25 @@
       title?.focus();
       return;
     }
-    const button = event.target.closest("[data-step-next],[data-step-all],[data-exam-retry],[data-exam-review]");
+    const button = event.target.closest("[data-step-next],[data-step-all],[data-exam-retry],[data-exam-review],[data-exam-refresh]");
     if (!button) return;
-    if (button.matches("[data-exam-retry]")) {
+    if (button.matches("[data-exam-retry],[data-exam-refresh]")) {
       const form = button.closest("form");
-      form.querySelector("[data-exam-questions]").innerHTML = questionHtml(form.dataset.lessonExam);
+      const lessonId = form.dataset.lessonExam;
+      if (button.matches("[data-exam-refresh]")) {
+        const sets = Math.ceil(data[lessonId].length / size);
+        const next = (Number(form.dataset.set) + 1) % sets;
+        form.dataset.set = next;
+        form.querySelector("[data-exam-set]").textContent =
+          "Set " + (next + 1) + " of " + sets + (next === 0 ? " · Starting again" : "");
+      }
+      form.querySelector("[data-exam-questions]").innerHTML = questionHtml(questionsFor(lessonId,Number(form.dataset.set)));
       form.querySelector('button[type="submit"]').hidden = false;
       form.querySelector("[data-exam-score]").textContent = "";
       form.querySelector("[data-exam-review]").hidden = true;
-      button.hidden = true;
+      form.querySelector("[data-exam-retry]").hidden = true;
       form.dataset.marked = "false";
+      delete form.dataset.guided;
       form.querySelector("input").focus();
       return;
     }
