@@ -1,0 +1,210 @@
+(() => {
+  "use strict";
+  const { units, lessons, days, resources } = window.pureMathsCourse;
+  const main = document.querySelector("main");
+  const byId = new Map(lessons.map(lesson => [lesson.id, lesson]));
+  const storageKey = "pure-maths-1-study-room-v1";
+  const emptyState = { complete: {}, days: {}, recent: "", review: {} };
+  let state = emptyState;
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+    if (saved && saved.complete && saved.days) state = saved;
+  } catch {}
+  state.review ||= {};
+  function save() {
+    try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {}
+  }
+
+  const escape = value => String(value).replace(/[&<>"']/g, letter => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[letter]
+  ));
+  const link = (hash, title, kind = "") => `<a class="${kind}" href="#${hash}">${escape(title)}</a>`;
+  const lessonLink = lesson => `<a class="lesson-link" href="#lesson/${lesson.id}"><span>${escape(lesson.title)}</span>${state.complete[lesson.id] ? "<small>Completed</small>" : ""}</a>`;
+  const math = value => window.katex ? katex.renderToString(value, { throwOnError: false, output: "htmlAndMathml" }) : escape(value);
+  const paragraph = value => value.split(/\$([^$]+)\$/g)
+    .map((part, index) => index % 2 ? math(part) : escape(part)).join("");
+  const formula = value => `<div class="formula">${math(value)}</div>`;
+  const header = (code, title, caption = "") => `<header class="page-head"><div class="eyebrow">${escape(code)}</div><h1>${escape(title)}</h1>${caption ? `<p class="lead">${escape(caption)}</p>` : ""}</header>`;
+  const progressCount = () => lessons.filter(lesson => state.complete[lesson.id]).length;
+
+  function home() {
+    const done = progressCount();
+    const recent = byId.get(state.recent) || lessons[0];
+    return `<section class="hero"><div><p class="eyebrow">WMA11/01 · PURE MATHEMATICS 1</p><h1>Learn Pure Maths 1.<br>One step at a time.</h1>
+      <p class="lead">Read a lesson, work through an example, and check your answer with hints when you get stuck.</p>
+      <div class="actions">${link("lesson/" + recent.id, done || state.recent ? "Continue studying" : "Start learning", "button primary")}${link("plan", "Follow the 11-day plan", "button")}</div></div>
+      <div class="hero-aside"><h2>Your course progress</h2><p><strong>${done} of ${lessons.length}</strong> lessons completed</p><progress value="${done}" max="${lessons.length}" aria-label="Completed lessons"></progress></div></section>
+      <section class="section"><h2>Choose a topic</h2><div class="unit-grid">${units.map(unit => {
+        const list = lessons.filter(lesson => lesson.unit === unit.id);
+        const completed = list.filter(lesson => state.complete[lesson.id]).length;
+        return `<a class="unit-card" href="#unit/${unit.id}"><span class="code">${unit.id}</span><h3>${escape(unit.title)}</h3><span class="muted">${completed} / ${list.length} lessons complete</span></a>`;
+      }).join("")}</div></section>
+      <section class="section"><h2>Study resources</h2><div class="resources">${link("formulas", "Formula library")}${link("coach", "Problem coach")}${link("exam", "Past paper and marking")}${resources.slice(3).map(item => `<a href="${escape(item.url)}">${escape(item.title)}</a>`).join("")}</div></section>`;
+  }
+  function unitPage(unit) {
+    return link("home", "All topics", "crumb") + header(unit.id, unit.title, unit.desc) +
+      `<div class="lesson-grid">${lessons.filter(lesson => lesson.unit === unit.id).map(lessonLink).join("")}</div>`;
+  }
+  function checkCard(lesson, kind = "core") {
+    const check = kind === "bridge" ? lesson.bridge.check : lesson.check;
+    if (!check) return "";
+    const { prompt, unit, choices } = check;
+    const input = choices
+      ? `<fieldset class="answer-options"><legend>Choose your answer</legend>${choices.map((choice, index) => `<label><input type="radio" name="answer" value="${index}" required><span>${paragraph(choice)}</span></label>`).join("")}</fieldset>`
+      : `<label>Your answer${unit ? ` (${escape(unit)})` : ""}<input name="answer" type="text" inputmode="text" autocomplete="off" required></label>`;
+    return `<section class="panel"><h2>Check your understanding</h2><p>${paragraph(prompt)}</p>
+      ${choices ? "" : "<p class=\"muted\">Enter a value without units. Decimals, fractions, e-notation and forms such as pi/3 are accepted.</p>"}
+      <form class="answer-form" data-id="${lesson.id}" data-kind="${kind}"><div class="controls">${input}<button class="primary" type="submit">Check answer</button><button type="button" data-hint>Show a hint</button></div>
+      <p class="feedback" role="status" aria-live="polite"></p><p class="hint" aria-live="polite" hidden></p>
+      <details><summary>See the worked solution</summary><p>${paragraph(check.solution)}</p></details></form></section>`;
+  }
+  function lessonPage(lesson) {
+    const unit = units.find(item => item.id === lesson.unit);
+    const siblings = lessons.filter(item => item.unit === unit.id);
+    const next = siblings[siblings.findIndex(item => item.id === lesson.id) + 1];
+    return link("unit/" + unit.id, unit.title, "crumb") + header("WMA11/01 · " + lesson.id.replace("p1-", "").replace("-", "."), lesson.title) +
+      `<div class="lesson-layout"><div class="stack"><section class="panel"><h2>Learn the idea</h2>${lesson.teach.map(text => `<p>${paragraph(text)}</p>`).join("")}</section>${lesson.example?.length
+        ? `<section class="panel"><h2>Worked example</h2><p>${paragraph(lesson.example[0])}</p><ol>${lesson.example.slice(1).map(text => `<li>${paragraph(text)}</li>`).join("")}</ol></section>` : ""}
+        ${checkCard(lesson)}${lesson.extension ? `<section class="panel"><h2>Try another problem</h2><p>${paragraph(lesson.extension.prompt)}</p><details><summary>Check the method</summary><p>${paragraph(lesson.extension.solution)}</p></details></section>` : ""}
+        ${lesson.bridge ? `<section class="panel" id="exam-bridge"><p class="eyebrow">Link two methods</p><h2>${escape(lesson.bridge.title)}</h2><ol>${lesson.bridge.steps.map(text => `<li>${paragraph(text)}</li>`).join("")}</ol></section>${checkCard(lesson, "bridge")}` : ""}</div>
+        <aside class="stack">${lesson.formulas.length ? `<section class="panel"><h2>Equations</h2>${lesson.formulas.map(formula).join("")}</section>` : ""}
+        ${lesson.terms?.length ? `<section class="panel"><h2>Key terms</h2><ul>${lesson.terms.map(text => `<li>${paragraph(text)}</li>`).join("")}</ul></section>` : ""}
+        <section class="panel"><h2>Your progress</h2><p>${state.complete[lesson.id] ? "You’ve completed this lesson." : "Mark this lesson complete when you can explain the idea and solve the check."}</p>
+        <div class="actions"><button type="button" data-complete="${lesson.id}" aria-pressed="${Boolean(state.complete[lesson.id])}">${state.complete[lesson.id] ? "Mark as unfinished" : "Mark complete"}</button>${next ? link("lesson/" + next.id, "Next lesson", "button") : link("unit/" + unit.id, "Back to unit", "button")}</div></section></aside></div>`;
+  }
+  function plan() {
+    return header("WMA11/01 · Revision sprint", "11-day study plan", "Build the basics, practise one topic at a time, then sit a full timed paper. Tick each day after reviewing mistakes.") +
+      `<div class="day-grid">${days.map((day, index) => `<article class="panel day"><p class="eyebrow">Day ${index + 1}</p><h2>${escape(day.title)}</h2><p>${escape(day.work)}</p><div class="resources">${day.ids.map(id => link("lesson/" + id, byId.get(id).title)).join("")}${index === 9 ? '<a href="#exam">Past paper and marking</a>' : ""}${index === 10 ? '<a href="#review">My mistake review</a>' : ""}</div><label><input type="checkbox" data-day="${index}" ${state.days[index] ? "checked" : ""}>Day ${index + 1} complete</label></article>`).join("")}</div>`;
+  }
+  function practice(selected) {
+    const unit = units.find(item => item.id === selected) || units[0];
+    const eligible = lessons.filter(lesson => lesson.unit === unit.id && lesson.check);
+    return header("Practice", "Guided question drills", "Try an answer, reveal a hint, then compare your working with the solution.") +
+      `<div class="resources">${link("review", "My mistake review")}</div>` +
+      `<div class="controls quiz-menu"><label>Topic<select id="drill-unit">${units.map(item => `<option value="${item.id}" ${item.id === unit.id ? "selected" : ""}>${item.id} · ${escape(item.title)}</option>`).join("")}</select></label></div>
+      <div class="stack">${eligible.map(lesson => `<div>${link("lesson/" + lesson.id, lesson.title)}${checkCard(lesson)}</div>`).join("")}</div>`;
+  }
+  function review() {
+    const missed = lessons.filter(lesson => state.review[lesson.id] || state.review[lesson.id + ":bridge"]);
+    return header("Practice", "My mistake review", "Redo checks you missed here. A correct answer clears the lesson from this list.") +
+      (missed.length ? `<div class="lesson-grid">${missed.map(lessonLink).join("")}</div>` :
+        `<div class="panel"><p>Missed checks will appear here when you enter an answer.</p>${link("practice", "Try a practice check", "button")}</div>`);
+  }
+  function formulas() {
+    const entries = lessons.flatMap(lesson => lesson.formulas.map(value => ({ lesson, value })));
+    return header("Reference", "Formula library", "Find an equation by its lesson. Open the lesson to see when and how to use it.") +
+      `<div class="controls"><label>Search by topic <input type="search" id="formula-search" placeholder="e.g. quadratic"></label></div>
+      <p id="formula-result" role="status"></p><div class="formula-list">${entries.map(({ lesson, value }) => `<div class="panel formula-item" data-topic="${escape(lesson.title.toLowerCase())}">${link("lesson/" + lesson.id, lesson.title)}${formula(value)}</div>`).join("")}</div>`;
+  }
+  function exam() {
+    return header("WMA11/01", "Sit a past paper", "Allow 90 minutes, use the permitted calculator and show all working. Total: 75 marks.") +
+      `<div class="stack"><section class="panel"><h2>October 2024</h2><p>Open the question paper first. Write your work on paper and circle any answers you’re unsure about.</p>
+      <div class="resources"><a href="${resources[0].url}">Question paper</a></div>
+      <details><summary>Mark your attempt</summary><p>Use the official scheme. Award method marks where your working earns them, then note which lesson to revisit.</p>
+      <div class="resources"><a href="${resources[1].url}">Mark scheme</a><a href="${resources[2].url}">Grade boundaries</a></div></details>
+      </section></div>`;
+  }
+  function render() {
+    const [route, id] = (location.hash.slice(1) || "home").split("/");
+    document.querySelectorAll("nav a").forEach(anchor => {
+      if (anchor.hash === "#" + route) anchor.setAttribute("aria-current", "page");
+      else anchor.removeAttribute("aria-current");
+    });
+    if (route === "lesson" && byId.has(id)) {
+      state.recent = id; save(); main.innerHTML = lessonPage(byId.get(id));
+    } else if (route === "unit" && units.some(unit => unit.id === id)) {
+      main.innerHTML = unitPage(units.find(unit => unit.id === id));
+    } else if (route === "plan") main.innerHTML = plan();
+    else if (route === "practice") main.innerHTML = practice(id);
+    else if (route === "formulas") main.innerHTML = formulas();
+    else if (route === "coach") main.innerHTML = window.mathCoach.page();
+    else if (route === "exam") main.innerHTML = exam();
+    else if (route === "review") main.innerHTML = review();
+    else main.innerHTML = home();
+    if (route === "coach") window.mathCoach.mount(main);
+  }
+  function parseNumber(value) {
+    const normalized = value.trim().replace(/−/g, "-").replace(/,/g, "")
+      .replace(/\s*[x×]\s*10\s*\^?\s*([+-]?\d+)/i, "e$1");
+    if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(normalized)) return Number(normalized);
+    const radians = normalized.replace(/\s+/g,"").match(/^([+-]?(?:\d+(?:\.\d+)?)?)\*?(?:pi|π)(?:\/([+-]?\d+(?:\.\d+)?))?$/i);
+    if (radians && Number(radians[2] ?? 1) !== 0) {
+      const coefficient = radians[1] === "-" ? -1 : radians[1] === "+" || !radians[1] ? 1 : Number(radians[1]);
+      return coefficient * Math.PI / Number(radians[2] ?? 1);
+    }
+    const fraction = normalized.match(/^([+-]?\d+(?:\.\d+)?)\s*\/\s*([+-]?\d+(?:\.\d+)?)$/);
+    return fraction && Number(fraction[2]) !== 0 ? Number(fraction[1]) / Number(fraction[2]) : NaN;
+  }
+  const checkFor = form => form.dataset.kind === "bridge"
+    ? byId.get(form.dataset.id).bridge.check : byId.get(form.dataset.id).check;
+  main.addEventListener("submit", event => {
+    if (!event.target.matches(".answer-form")) return;
+    event.preventDefault();
+    const form = event.target;
+    const check = checkFor(form);
+    const raw = form.elements.answer.value.trim();
+    const status = form.querySelector(".feedback");
+    const number = parseNumber(raw);
+    const correct = check.choices ? raw !== "" && Number(raw) === check.answer
+      : Number.isFinite(number) && Math.abs(number - check.answer) <= (check.tolerance ?? Math.max(Math.abs(check.answer) * .015, .000000000001));
+    status.dataset.state = correct ? "correct" : "incorrect";
+    if (check.choices || Number.isFinite(number)) {
+      const key = form.dataset.id + (form.dataset.kind === "bridge" ? ":bridge" : "");
+      if (correct) delete state.review[key];
+      else state.review[key] = true;
+      save();
+    }
+    status.textContent = correct ? "Correct. Compare your method with the worked solution." :
+      !check.choices && !Number.isFinite(number) ? "Try a format such as 0.25, 1/4, 2.5e-1, or pi/3." :
+        "Try again. Reveal a hint and check your first step, signs and any restrictions on the answer.";
+  });
+  main.addEventListener("click", event => {
+    const complete = event.target.closest("[data-complete]");
+    if (complete) {
+      const id = complete.dataset.complete;
+      state.complete[id] = !state.complete[id]; save();
+      complete.setAttribute("aria-pressed", String(state.complete[id]));
+      complete.textContent = state.complete[id] ? "Mark as unfinished" : "Mark complete";
+      complete.closest(".panel").querySelector("p").textContent = state.complete[id]
+        ? "You’ve completed this lesson." : "Mark this lesson complete when you can explain the idea and solve the check.";
+    }
+    const button = event.target.closest("[data-hint]");
+    if (button) {
+      if (button.getAttribute("aria-disabled") === "true") return;
+      const form = button.closest("form");
+      const hints = checkFor(form).hints;
+      let index = Number(button.dataset.index || 0);
+      const box = form.querySelector(".hint");
+      box.hidden = false;
+      box.innerHTML = paragraph(hints[index]);
+      index++;
+      button.dataset.index = index;
+      button.textContent = index < hints.length ? "Next hint" : "All hints shown";
+      button.setAttribute("aria-disabled", String(index >= hints.length));
+    }
+  });
+  main.addEventListener("change", event => {
+    if (event.target.matches("[data-day]")) { state.days[event.target.dataset.day] = event.target.checked; save(); }
+    if (event.target.id === "drill-unit") location.hash = "practice/" + event.target.value;
+  });
+  main.addEventListener("input", event => {
+    if (event.target.id === "formula-search") {
+      const query = event.target.value.toLowerCase().trim();
+      let total = 0;
+      main.querySelectorAll("[data-topic]").forEach(row => {
+        row.hidden = !row.dataset.topic.includes(query); if (!row.hidden) total++;
+      });
+      main.querySelector("#formula-result").textContent = total ? `${total} equations` : "No matching topics.";
+    }
+  });
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#main") { main.focus(); return; }
+    render(); window.scrollTo(0, 0); main.focus();
+  });
+  document.querySelector(".skip").addEventListener("click", event => {
+    event.preventDefault();
+    main.scrollIntoView();
+    main.focus({ preventScroll: true });
+  });
+  render();
+})();
