@@ -74,17 +74,29 @@
       <details><summary>What do M1, A1 and B1 mean?</summary>${markingGuide}</details>
       ${paths.map(({title, when, steps}, pathIndex) => `<details class="method-path" ${pathIndex === 0 ? "open" : ""}>
         <summary>${escape(title)}</summary><p>${paragraph(when)}</p>
-        <div class="actions"><button class="primary" type="button" data-method-next>Reveal step 1</button>
-          <button type="button" data-method-all>Show all steps</button>
-          <button type="button" data-method-reset hidden>Hide steps</button></div>
-        <p class="method-status" role="status"></p>
-        <ol class="method-steps">${steps.map(({work, why, mark}) => `<li hidden>
-          <p class="method-work">${mark ? `<span class="method-mark" aria-label="${mark} ${markNames[mark]}">${mark}</span> ` : ""}${paragraph(work)}</p>
-          <p class="muted step-reason">${paragraph(why)}</p></li>`).join("")}</ol>
+        ${stepReveal(steps.map(({work, why, mark}) =>
+          `<p class="method-work">${mark ? `<span class="method-mark" aria-label="${mark} ${markNames[mark]}">${mark}</span> ` : ""}${paragraph(work)}</p>
+          <p class="muted step-reason">${paragraph(why)}</p>`))}
       </details>`).join("")}
       <details class="method-check"><summary>Check your working and avoid a common slip</summary>
         <p><strong>Check.</strong> ${paragraph(check)}</p><p><strong>Watch for.</strong> ${paragraph(trap)}</p></details>
     </section>`;
+  }
+  function stepReveal(steps) {
+    return `<div class="actions"><button class="primary" type="button" data-method-next>Reveal step 1</button>
+      <button type="button" data-method-all>Show all steps</button>
+      <button type="button" data-method-reset hidden>Hide steps</button></div>
+      <p class="method-status" role="status"></p>
+      <ol class="method-steps">${steps.map(step => `<li hidden>${step}</li>`).join("")}</ol>`;
+  }
+  function equationExample(value, {prompt, steps}) {
+    return `<div class="equation-example">
+      ${formula(value)}
+      <details class="method-path equation-practice"><summary>Try a question</summary>
+        <p>${paragraph(prompt)}</p>
+        ${stepReveal(steps.map(step => `<p class="method-work">${paragraph(step)}</p>`))}
+      </details>
+    </div>`;
   }
   function lessonPage(lesson) {
     const chapter = book.find(item => item.ids.includes(lesson.id));
@@ -97,7 +109,7 @@
         ${lesson.extension ? `<section class="panel"><h2>Try another problem</h2><p>${paragraph(lesson.extension.prompt)}</p><details><summary>Check the method</summary><p>${paragraph(lesson.extension.solution)}</p></details></section>` : ""}
         ${lesson.bridge ? `<section class="panel" id="exam-bridge"><p class="eyebrow">Link two methods</p><h2>${escape(lesson.bridge.title)}</h2><ol>${lesson.bridge.steps.map(text => `<li>${paragraph(text)}</li>`).join("")}</ol></section>${checkCard(lesson, "bridge")}` : ""}
         ${window.lessonExams.render(lesson, paragraph)}</div>
-        <aside class="stack">${lesson.formulas.length ? `<section class="panel"><h2>Equations</h2>${lesson.formulas.map(formula).join("")}</section>` : ""}
+        <aside class="stack">${lesson.formulas.length ? `<section class="panel"><h2>Equations</h2>${lesson.formulas.map((value, index) => equationExample(value, lesson.equationPractice[index])).join("")}</section>` : ""}
         ${lesson.terms?.length ? `<section class="panel"><h2>Key terms</h2><ul>${lesson.terms.map(text => `<li>${paragraph(text)}</li>`).join("")}</ul></section>` : ""}
         <section class="panel"><h2>Your progress</h2><p>${state.complete[lesson.id] ? "You’ve completed this lesson." : "Mark this lesson complete when you can explain the idea and solve the check."}</p>
         <div class="actions"><button type="button" data-complete="${lesson.id}" aria-pressed="${Boolean(state.complete[lesson.id])}">${state.complete[lesson.id] ? "Mark as unfinished" : "Mark complete"}</button>${next ? link("lesson/" + next.id, "Next lesson", "button") : link("chapter/" + chapter.id, "Back to chapter", "button")}</div></section></aside></div>`;
@@ -125,10 +137,10 @@
       `<div class="stack">${checkCard(lesson)}${lesson.bridge ? checkCard(lesson, "bridge") : ""}</div>`;
   }
   function formulas() {
-    const entries = lessons.flatMap(lesson => lesson.formulas.map(value => ({ lesson, value })));
+    const entries = lessons.flatMap(lesson => lesson.formulas.map((value, index) => ({ lesson, value, exercise:lesson.equationPractice[index] })));
     return header("Reference", "Formula library", "Find an equation by its lesson. Open the lesson to see when and how to use it.") +
       `<div class="controls"><label>Search by topic <input type="search" id="formula-search" placeholder="e.g. quadratic"></label></div>
-      <p id="formula-result" role="status"></p><div class="formula-list">${entries.map(({ lesson, value }) => `<div class="panel formula-item" data-topic="${escape(lesson.title.toLowerCase())}">${link("lesson/" + lesson.id, lesson.title)}${formula(value)}</div>`).join("")}</div>`;
+      <p id="formula-result" role="status"></p><div class="formula-list">${entries.map(({ lesson, value, exercise }) => `<div class="panel formula-item" data-topic="${escape(lesson.title.toLowerCase())}">${link("lesson/" + lesson.id, lesson.title)}${equationExample(value, exercise)}</div>`).join("")}</div>`;
   }
   function exam() {
     return header("WMA11/01", "Sit a past paper", "Allow 90 minutes, use the permitted calculator and show all working. Total: 75 marks.") +

@@ -28,3 +28,8 @@ main{min-height:72vh;padding:2.8rem 0 3.5rem}.hero{display:grid;grid-template-co
 .mark-guide div{display:grid;grid-template-columns:2.5rem minmax(0,1fr);gap:.45rem;margin:.35rem 0}
 .mark-guide dt{color:var(--violet);font-weight:700}
 .mark-guide dd{margin:0}
+.equation-example{min-width:0;margin-bottom:.65rem}
+.equation-example:last-child{margin-bottom:0}
+.equation-practice{margin:.2rem 0 0;padding:.45rem .6rem}
+.equation-practice summary{min-height:30px}
+.equation-practice p{overflow:auto;overflow-wrap:anywhere}
