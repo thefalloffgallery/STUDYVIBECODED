@@ -66,15 +66,10 @@
     const siblings = unit.id === "WPH11" ? book.flatMap(group => group.ids.map(id => byId.get(id))) :
       lessons.filter(item => item.unit === unit.id);
     const next = siblings[siblings.findIndex(item => item.id === lesson.id) + 1];
-    return link("unit/" + unit.id, unit.title, "crumb") + header(unit.id, lesson.title) +
-      '<div class="exam-jump"><button type="button" data-exam-jump>Go to lesson exam</button></div>' +
-      `<div class="lesson-layout"><div class="stack"><section class="panel"><h2>Learn the idea</h2>${lesson.teach.map(text => `<p>${paragraph(text)}</p>`).join("")}</section>${lesson.example?.length
-        ? `<section class="panel"><h2>Worked example</h2><p>${paragraph(lesson.example[0])}</p><ol>${lesson.example.slice(1).map(text => `<li>${paragraph(text)}</li>`).join("")}</ol></section>` : ""}
-        ${lesson.lab ? labCard(lesson.lab) : ""}${window.lessonExams.render(lesson, paragraph)}</div>
-        <aside class="stack">${lesson.formulas.length ? `<section class="panel"><h2>Equations</h2>${lesson.formulas.map(formula).join("")}</section>` : ""}
-        ${lesson.terms?.length ? `<section class="panel"><h2>Key terms</h2><ul>${lesson.terms.map(text => `<li>${paragraph(text)}</li>`).join("")}</ul></section>` : ""}
-        <section class="panel"><h2>Your progress</h2><p>${state.complete[lesson.id] ? "You’ve completed this lesson." : "Mark this lesson complete when you can explain the idea and solve the check."}</p>
-        <div class="actions"><button type="button" data-complete="${lesson.id}" aria-pressed="${Boolean(state.complete[lesson.id])}">${state.complete[lesson.id] ? "Mark as unfinished" : "Mark complete"}</button>${next ? link("lesson/" + next.id, "Next lesson", "button") : link("unit/" + unit.id, "Back to unit", "button")}</div></section></aside></div>`;
+    const notes = window.physicsNotebook.render(lesson, paragraph, escape, lesson.lab ? labCard(lesson.lab) : "");
+    return `<div class="physics-lesson">${link("unit/" + unit.id, unit.title, "crumb")}${notes}
+        ${window.lessonExams.render(lesson, paragraph)}
+        <div class="physics-lesson-controls"><button type="button" data-complete="${lesson.id}" aria-pressed="${Boolean(state.complete[lesson.id])}">${state.complete[lesson.id] ? "Mark as unfinished" : "Mark complete"}</button>${next ? link("lesson/" + next.id, "Next lesson", "button") : link("unit/" + unit.id, "Back to unit", "button")}</div></div>`;
   }
   function labCard(type) {
     if (type === "oscillation") return `<section class="panel lab" data-lab="oscillation"><h2>Explore oscillation phase</h2>
@@ -98,7 +93,7 @@
     const mode = panel.querySelector("select")?.value ?? "velocity";
     const value = Number(panel.querySelector("input").value);
     const canvas = panel.querySelector("canvas");
-    canvas.width = Math.min(510, panel.clientWidth - 40);
+    canvas.width = Math.max(160, Math.min(510, panel.clientWidth - 40));
     const ctx = canvas.getContext("2d");
     const x = 54, end = canvas.width - 18, base = viscous ? 179 : 118;
     const map = viscous ? 1200 : {velocity:3.3, acceleration:19, displacement:1.1}[mode];
@@ -106,9 +101,9 @@
     const tau = 7800 * 2 * (0.001 ** 2) / (9 * value);
     const duration = viscous ? 0.035 : 6;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = "#858eac";
+    ctx.strokeStyle = "#777";
     ctx.beginPath(); ctx.moveTo(x, 32); ctx.lineTo(x, 207); ctx.moveTo(x, base); ctx.lineTo(end, base); ctx.stroke();
-    ctx.fillStyle = "#e6e1f6"; ctx.font = "13px sans-serif";
+    ctx.fillStyle = "#202020"; ctx.font = "13px sans-serif";
     ctx.fillText({velocity:"v / m s⁻¹", acceleration:"a / m s⁻²", displacement:"s / m"}[mode], 12, 22);
     ctx.fillText("t / s", end - 12, base + 38);
     canvas.setAttribute("aria-label", mode + " versus time graph");
@@ -124,12 +119,12 @@
       ctx.fillText(String(v), 13, vy + 4);
     }
     if (mode === "acceleration") {
-      ctx.fillStyle = "#a997e036";
+      ctx.fillStyle = "#bcbcbc68";
       ctx.fillRect(x, Math.min(base, base - value * map), end - x - 7, Math.abs(value * map));
     }
     const ordinate = t => viscous ? terminal * (1 - Math.exp(-t / tau)) :
       mode === "acceleration" ? value : mode === "displacement" ? 0.5 * value * t * t : value * t;
-    ctx.strokeStyle = "#cbb4ff"; ctx.lineWidth = 3; ctx.beginPath();
+    ctx.strokeStyle = "#222"; ctx.lineWidth = 2.5; ctx.beginPath();
     for (let i = 0; i <= 100; i++) {
       const t = i / 100 * duration;
       const y = base - ordinate(t) * map;
@@ -149,9 +144,9 @@
     canvas.width = Math.min(510, panel.clientWidth - 40);
     const ctx = canvas.getContext("2d");
     const x0 = 40, w = canvas.width - 58, y0 = 111;
-    ctx.strokeStyle = "#858eac";
+    ctx.strokeStyle = "#777";
     ctx.beginPath(); ctx.moveTo(x0, 30); ctx.lineTo(x0, 185); ctx.moveTo(x0, y0); ctx.lineTo(x0 + w, y0); ctx.stroke();
-    ctx.fillStyle = "#e6e1f6"; ctx.font = "13px sans-serif";
+    ctx.fillStyle = "#202020"; ctx.font = "13px sans-serif";
     ctx.fillText("+1", 17, y0 - 55); ctx.fillText("0", 20, y0 + 5); ctx.fillText("−1", 17, y0 + 65);
     for (let t = 1; t <= 4; t++) {
       const x = x0 + t * w / 4;
@@ -159,10 +154,10 @@
     }
     ctx.fillText("time / s", canvas.width - 61, 184);
     for (const [wave, color, text, legendY] of [
-      [Math.cos, "#cbb4ff", "Displacement / peak", 206],
-      [phase => -Math.sin(phase), "#a5e7c0", "Velocity / peak", 225],
+      [Math.cos, "#171717", "Displacement / peak", 206],
+      [phase => -Math.sin(phase), "#616161", "Velocity / peak (dashed)", 225],
     ]) {
-      ctx.strokeStyle = color; ctx.lineWidth = 2.3; ctx.beginPath();
+      ctx.strokeStyle = color; ctx.lineWidth = 2.3; ctx.setLineDash(legendY === 225 ? [6,4] : []); ctx.beginPath();
       for (let i = 0; i <= 160; i++) {
         const time = i / 40, x = x0 + time * w / 4;
         const y = y0 - 62 * wave(2 * Math.PI * time / period);
@@ -186,17 +181,17 @@
       giant: [3600, 1000, "Cool giant: bright despite its cool surface because its emitting area is large."],
       dwarf: [12500, .012, "Hot white dwarf: faint despite its high surface temperature because its emitting area is small."],
     };
-    ctx.strokeStyle = "#858eac"; ctx.beginPath(); ctx.moveTo(x0, 32); ctx.lineTo(x0, base); ctx.lineTo(x0+w, base);ctx.stroke();
-    ctx.font = "13px sans-serif"; ctx.fillStyle = "#e6e1f6";
+    ctx.strokeStyle = "#777"; ctx.beginPath(); ctx.moveTo(x0, 32); ctx.lineTo(x0, base); ctx.lineTo(x0+w, base);ctx.stroke();
+    ctx.font = "13px sans-serif"; ctx.fillStyle = "#202020";
     ctx.fillText("L / solar luminosity", 9, 21);
     for (const [tick,label] of [[1e-4,"10⁻⁴"],[.01,"10⁻²"],[1,"1"],[100,"10²"],[10000,"10⁴"]]) ctx.fillText(label, 14, y(tick) + 4);
     for (const t of [30000,6000,3000]) ctx.fillText(String(t), x(t) - 20, 200);
     ctx.fillText("Surface temperature / K", x0 + 4, 224);
     const band = [[29000,14000],[18000,1100],[10000,43],[5800,1],[4100,.12],[3000,.004]];
-    ctx.strokeStyle = "#a99bd5"; ctx.lineWidth=6;ctx.beginPath();
+    ctx.strokeStyle = "#aaa"; ctx.lineWidth=6;ctx.beginPath();
     band.forEach(([t,b], i) => {if(i===0)ctx.moveTo(x(t),y(b));else ctx.lineTo(x(t),y(b));});ctx.stroke();
     const [temperature, brightness, description] = stars[selected];
-    ctx.fillStyle="#a5e7c0";ctx.beginPath();ctx.arc(x(temperature),y(brightness),6,0,2*Math.PI);ctx.fill();
+    ctx.fillStyle="#202020";ctx.beginPath();ctx.arc(x(temperature),y(brightness),6,0,2*Math.PI);ctx.fill();
     panel.querySelector("[data-graph-summary]").textContent = description;
   }
   function plan() {
@@ -261,8 +256,6 @@
       state.complete[id] = !state.complete[id]; save();
       complete.setAttribute("aria-pressed", String(state.complete[id]));
       complete.textContent = state.complete[id] ? "Mark as unfinished" : "Mark complete";
-      complete.closest(".panel").querySelector("p").textContent = state.complete[id]
-        ? "You’ve completed this lesson." : "Mark this lesson complete when you can explain the idea and solve the check.";
     }
     const button = event.target.closest("[data-hint]");
     if (button) {
@@ -296,6 +289,9 @@
       main.querySelector("#formula-result").textContent = total ? `${total} equations` : "No matching topics.";
     }
   });
+  main.addEventListener("toggle", event => {
+    if (event.target.matches(".notebook-extra-graph[open]")) drawLab(event.target.querySelector("[data-lab]"));
+  }, true);
   window.addEventListener("hashchange", () => {
     if (location.hash === "#main") { main.focus(); return; }
     render(); window.scrollTo(0, 0); main.focus();
