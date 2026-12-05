@@ -9,12 +9,15 @@
     if (!video) return "";
     const materials = video.additional || [];
     const render = material => '<div class="lesson-video-item"><p>' + escape(material.focus) + '</p>' +
+      (material.local ? '<video controls playsinline preload="none" src="' + escape(material.url) +
+      '" aria-label="' + escape(material.title) + '"><a href="' + escape(material.url) +
+      '">Open the MP4</a></video>' :
       '<div class="actions"><a class="button" href="' + escape(material.url) +
       '" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">▶</span> Watch ' +
-      escape(material.title) + '</a></div><p class="muted">' + escape(material.provider) + '</p></div>';
+      escape(material.title) + '</a></div>') + '<p class="muted">' + escape(material.provider) + '</p></div>';
     return '<section class="panel lesson-video" aria-label="Video help"><h2 tabindex="-1">Video help</h2>' +
       render(video) + (materials.length ? '<details><summary>More videos for this lesson</summary>' +
       materials.map(render).join("") + '</details>' : "") +
-      '<p class="muted lesson-video-note">Videos open in a new tab.</p></section>';
+      '<p class="muted lesson-video-note">External videos open in a new tab.</p></section>';
   };
 })();
