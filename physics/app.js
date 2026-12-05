@@ -81,6 +81,7 @@
         <div class="physics-lesson-controls actions"><button type="button" data-complete="${lesson.id}" aria-pressed="${Boolean(state.complete[lesson.id])}">${state.complete[lesson.id] ? "Mark as unfinished" : "Mark complete"}</button>${nextAction}${back}</div></div>`;
   }
   function studentNotes(lesson) {
+    const video = window.lessonVideo?.(lesson.id) || "";
     const starter = {
       "newton-s-laws-of-motion": "Net force means the sum of the signed forces. Pick right as positive. A force of 10 N to the right and 4 N to the left gives $+10+(-4)=+6$ N, toward the right.",
       "fluids-density-and-upthrust": "Displaced volume is the volume of the object actually under the surface. For example, 0.004 m³ under water displaces 0.004 m³ of water. Use the density of the water in the upthrust equation.",
@@ -104,7 +105,9 @@
     ] : lesson.notebook.worked;
     const items = rows => rows.map(row=>`<li>${paragraph(row)}</li>`).join("");
     return header(lesson.unit, lesson.title) +
-      '<div class="exam-jump actions lesson-toolbar"><button type="button" data-video-jump>Video help</button><button type="button" class="primary" data-exam-jump>Lesson exam</button></div>' +
+      '<div class="exam-jump actions lesson-toolbar">' +
+      (video ? '<button type="button" data-video-jump>Video help</button>' : "") +
+      '<button type="button" class="primary" data-exam-jump>Lesson exam</button></div>' +
       '<div class="stack student-physics">' +
       `<section class="panel"><h2>Learn the idea</h2>${starter ? "<p>"+paragraph(starter)+"</p>" : ""}
         ${lesson.teach.map(row=>`<p>${paragraph(row)}</p>`).join("")}</section>` +
@@ -113,7 +116,7 @@
         `<div class="study-physics-group">${group.title ? "<h3>"+escape(group.title)+"</h3>" : ""}<ul>${items(group.lines)}</ul></div>`).join("") + '</section>' : "") +
       (worked.length ? '<section class="panel lesson-example"><h2>Worked examples</h2>' + worked.map(group=>
         `<div class="study-physics-group">${group.title ? "<h3>"+escape(group.title)+"</h3>" : ""}<ol>${items(group.lines)}</ol></div>`).join("") + '</section>' : "") +
-      (window.lessonVideo?.(lesson.id) || "") +
+      video +
       (visual?.caption ? `<section class="panel"><h2>${escape(visual.title)}</h2><p>${paragraph(visual.caption)}</p></section>` : "") +
       window.physicsSimulations.card(lesson.id) + (lesson.lab ? labCard(lesson.lab) : "") + '</div>';
   }
