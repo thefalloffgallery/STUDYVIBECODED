@@ -1,24 +1,174 @@
-
 (() => {
   "use strict";
-  const links = {"p1-1-1": {"title": "Rational Indices", "provider": "WMA11 Full Classroom · 7:43", "url": "videos/p1-1-1.mp4", "local": true, "focus": "Rational Indices", "additional": [{"title": "Negative and Fractional Indices", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=kT5lF_LSIa0", "focus": "Uses roots and reciprocals to work with fractional and negative powers."}]}, "p1-1-10": {"title": "Expanding and Factorising Polynomials", "provider": "WMA11 Full Classroom · 9:03", "url": "videos/p1-1-10.mp4", "local": true, "focus": "Expanding and Factorising Polynomials", "additional": [{"title": "Expanding Brackets", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=gM2wgzM3u0U", "focus": "Expands products of brackets and collects like terms."}, {"title": "Factorising", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=0hdgNoUrBlo", "focus": "Writes expressions as products of factors."}]}, "p1-1-2": {"title": "Surds and Exact Answers", "provider": "WMA11 Full Classroom · 7:35", "url": "videos/p1-1-2.mp4", "local": true, "focus": "Surds and Exact Answers", "additional": [{"title": "Surds", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=GZHSHvRRL0I", "focus": "Simplifies square roots and combines like surds."}, {"title": "Rationalising Denominators", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=meoIMSzwseA", "focus": "Removes surds from denominators, including using a conjugate."}]}, "p1-1-5": {"title": "Completing the Square and Quadratic Graphs", "provider": "WMA11 Full Classroom · 7:42", "url": "videos/p1-1-5.mp4", "local": true, "focus": "Completing the Square and Quadratic Graphs", "additional": [{"title": "Completing the Square", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=OTzqGAK0Af4", "focus": "Rewrites a quadratic as a square plus a constant."}, {"title": "Solving Quadratics", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=11djYXM4FDQ", "focus": "Works through solving quadratic equations."}]}, "p1-1-3": {"title": "Completing the Square and Quadratic Graphs", "provider": "WMA11 Full Classroom · 7:42", "url": "videos/p1-1-5.mp4", "local": true, "focus": "Completing the Square and Quadratic Graphs", "additional": [{"title": "Sketching Quadratic Graphs", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=bpZ-BdEh_lM", "focus": "Sketches parabolas and identifies features such as intercepts and turning points."}]}, "p1-1-4": {"title": "Quadratic Equations and the Discriminant", "provider": "WMA11 Full Classroom · 9:26", "url": "videos/p1-1-4.mp4", "local": true, "focus": "Quadratic Equations and the Discriminant", "additional": [{"title": "The Discriminant", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=7nihcjokvto", "focus": "Uses the discriminant to classify the real roots of a quadratic."}]}, "p1-1-6": {"title": "Simultaneous Equations and Intersections", "provider": "WMA11 Full Classroom · 6:56", "url": "videos/p1-1-6.mp4", "local": true, "focus": "Simultaneous Equations and Intersections", "additional": [{"title": "Quadratic Simultaneous Equations", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=VB9XJs_5IaI", "focus": "Uses substitution to solve a linear equation together with a quadratic."}]}, "p1-1-9": {"title": "Linear and Quadratic Inequalities", "provider": "WMA11 Full Classroom · 7:22", "url": "videos/p1-1-9.mp4", "local": true, "focus": "Linear and Quadratic Inequalities", "additional": [{"title": "Rational Inequalities", "provider": "Khan Academy", "url": "https://www.youtube.com/watch?v=ZjeMdXV0QMg", "focus": "Uses critical values and intervals to solve an inequality containing a fraction."}, {"title": "Linear Inequalities and Set Notation", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=rob5Pmn-XjY", "focus": "Solves linear inequalities and writes solution sets."}]}, "p1-1-7": {"title": "Linear and Quadratic Inequalities", "provider": "WMA11 Full Classroom · 7:22", "url": "videos/p1-1-9.mp4", "local": true, "focus": "Linear and Quadratic Inequalities", "additional": [{"title": "Quadratic Inequalities", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=9a_xdptXiXY", "focus": "Uses the roots and shape of a parabola to find where an inequality holds."}, {"title": "Solving General Inequalities", "provider": "TLMaths", "url": "https://www.youtube.com/watch?v=f9L7ID5fyLM", "focus": "Shows how to decide where one expression is greater than another."}]}, "p1-1-8": {"title": "Shading Graphical Inequalities", "provider": "WMA11 Full Classroom · 7:07", "url": "videos/p1-1-8.mp4", "local": true, "focus": "Shading Graphical Inequalities", "additional": [{"title": "Inequalities on a Graph", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=NoXuLEUd_nw", "focus": "Uses boundary lines and graphs to show regions satisfying inequalities."}, {"title": "Representing Quadratic Inequalities Graphically", "provider": "TLMaths", "url": "https://www.youtube.com/watch?v=daxzHLRxrxc", "focus": "Shows how to represent a quadratic inequality graphically."}]}, "p1-1-11": {"title": "Cubic and Reciprocal Graphs", "provider": "WMA11 Full Classroom · 7:23", "url": "videos/p1-1-11.mp4", "local": true, "focus": "Cubic and Reciprocal Graphs", "additional": [{"title": "Cubic and Reciprocal Graphs", "provider": "Maths Genie", "url": "https://www.youtube.com/watch?v=P11WAJoBCVY", "focus": "Sketches characteristic shapes for cubic and reciprocal functions."}, {"title": "Graphs of Sine, Cosine and Tangent", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=REYlvKqivJQ", "focus": "Covers the shapes and key features of the three trigonometric graphs."}]}, "p1-1-12": {"title": "Graph Transformations", "provider": "WMA11 Full Classroom · 8:39", "url": "videos/p1-1-12.mp4", "local": true, "focus": "Graph Transformations", "additional": [{"title": "Transforming Functions", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=pXuqplcEKk4", "focus": "Shows how changing a function’s input or output changes its graph."}]}, "p1-2-1": {"title": "Straight Lines", "provider": "WMA11 Full Classroom · 9:15", "url": "videos/p1-2-1.mp4", "local": true, "focus": "Straight Lines", "additional": [{"title": "Equations of Straight Lines", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=_4pnnjeaRAs", "focus": "Uses gradient and points to form the equation of a line."}]}, "p1-2-2": {"title": "Straight Lines", "provider": "WMA11 Full Classroom · 9:15", "url": "videos/p1-2-1.mp4", "local": true, "focus": "Straight Lines", "additional": [{"title": "Parallel and Perpendicular Lines", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=EsODoU38nN4", "focus": "Finds equations of lines using equal or negative reciprocal gradients."}]}, "p1-3-1": {"title": "Non-right-angled Triangles", "provider": "WMA11 Full Classroom · 9:01", "url": "videos/p1-3-1.mp4", "local": true, "focus": "Non-right-angled Triangles", "additional": [{"title": "Sine Rule, Cosine Rule and Area of a Triangle", "provider": "A Level Maths Tutor | John Armstrong", "url": "https://www.youtube.com/watch?v=6F5eiRi8lyM", "focus": "Works through the two rules and the area formula from the basics."}, {"title": "Sine Rule: The Ambiguous Case", "provider": "ExamSolutions", "url": "https://www.youtube.com/watch?v=9F5nWIdtvOQ", "focus": "Explains when a sine-rule problem has more than one possible angle."}]}, "p1-3-3": {"title": "Sine, Cosine and Tangent Graphs", "provider": "WMA11 Full Classroom · 8:07", "url": "videos/p1-3-3.mp4", "local": true, "focus": "Sine, Cosine and Tangent Graphs", "additional": [{"title": "Graphs of Sine, Cosine and Tangent", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=REYlvKqivJQ", "focus": "Sketches the three graph shapes and identifies how they repeat."}, {"title": "Transforming Trigonometric Graphs", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=tGLIFA-ZQKI", "focus": "Works through transformations of trigonometric graphs."}]}, "p1-3-2": {"title": "Radians, Arc Lengths and Sectors", "provider": "WMA11 Full Classroom · 9:12", "url": "videos/p1-3-2.mp4", "local": true, "focus": "Radians, Arc Lengths and Sectors", "additional": [{"title": "Radian Measure", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=njhxIgU_qwQ", "focus": "Introduces radian measure and converts between degrees and radians."}, {"title": "Arc Length", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=RD71HQcoqT8", "focus": "Finds arc length using the radius and angle in radians."}, {"title": "Areas of Sectors and Segments", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=UV5_2wBp-ms", "focus": "Calculates sector area and subtracts a triangle to find segment area."}]}, "p1-4-1": {"title": "Differentiation, Tangents and Normals", "provider": "WMA11 Full Classroom · 7:43", "url": "videos/p1-4-1.mp4", "local": true, "focus": "Differentiation, Tangents and Normals", "additional": [{"title": "Gradients of Curves", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=zlohuWOhPwk", "focus": "Introduces the gradient of a curve using its tangent."}, {"title": "Differentiation from First Principles", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=uk-MHkXQEa8", "focus": "Uses a difference quotient to obtain a derivative."}, {"title": "Second Derivatives", "provider": "Bicen Maths", "url": "https://www.youtube.com/watch?v=xgAiZwc5lp0", "focus": "Finds the second derivative by differentiating the first derivative."}]}, "p1-4-2": {"title": "Differentiation, Tangents and Normals", "provider": "WMA11 Full Classroom · 7:43", "url": "videos/p1-4-1.mp4", "local": true, "focus": "Differentiation, Tangents and Normals", "additional": [{"title": "Differentiating Functions with Two or More Terms", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=81_xly38WrI", "focus": "Applies the power rule term by term to an expression."}, {"title": "Second Derivatives", "provider": "Bicen Maths", "url": "https://www.youtube.com/watch?v=xgAiZwc5lp0", "focus": "Finds the second derivative by differentiating the first derivative."}]}, "p1-4-3": {"title": "Differentiation, Tangents and Normals", "provider": "WMA11 Full Classroom · 7:43", "url": "videos/p1-4-1.mp4", "local": true, "focus": "Differentiation, Tangents and Normals", "additional": [{"title": "Gradients, Tangents and Normals", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=79ehELFbRrA", "focus": "Uses differentiation and line equations to find tangents and normals."}]}, "p1-5-1": {"title": "Indefinite Integration and Recovering A Curve", "provider": "WMA11 Full Classroom · 9:40", "url": "videos/p1-5-1.mp4", "local": true, "focus": "Indefinite Integration and Recovering A Curve", "additional": [{"title": "Indefinite Integrals", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=A3ecDjjdl6U", "focus": "Works through indefinite integrals and their arbitrary constant."}]}, "p1-5-2": {"title": "Indefinite Integration and Recovering A Curve", "provider": "WMA11 Full Classroom · 9:40", "url": "videos/p1-5-1.mp4", "local": true, "focus": "Indefinite Integration and Recovering A Curve", "additional": [{"title": "Finding Functions", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=AhckEBCoczc", "focus": "Uses an integral and given information to recover a curve."}, {"title": "Integrating Powers of x", "provider": "Maths Genie A-Level", "url": "https://www.youtube.com/watch?v=n_CBBYdDeXw", "focus": "Practises increasing the power and dividing by the new exponent."}]}};
+
+  const videos = {"p1-1-1": {"title": "Rational Indices", "provider": "WMA11 Full Classroom · 8:00", "url": "videos/p1-1-1.mp4", "local": true, "focus": "Rational Indices", "version": "17798133"}, "p1-1-10": {"title": "Expanding and Factorising Polynomials", "provider": "WMA11 Full Classroom · 9:44", "url": "videos/p1-1-10.mp4", "local": true, "focus": "Expanding and Factorising Polynomials", "version": "686cb8e5"}, "p1-1-2": {"title": "Surds and Exact Answers", "provider": "WMA11 Full Classroom · 7:47", "url": "videos/p1-1-2.mp4", "local": true, "focus": "Surds and Exact Answers", "version": "128a2318"}, "p1-1-5": {"title": "Completing the Square and Quadratic Graphs", "provider": "WMA11 Full Classroom · 8:11", "url": "videos/p1-1-5.mp4", "local": true, "focus": "Completing the Square and Quadratic Graphs", "version": "c7bd09ed"}, "p1-1-3": {"title": "Completing the Square and Quadratic Graphs", "provider": "WMA11 Full Classroom · 8:11", "url": "videos/p1-1-5.mp4", "local": true, "focus": "Completing the Square and Quadratic Graphs", "version": "c7bd09ed"}, "p1-1-4": {"title": "Quadratic Equations and the Discriminant", "provider": "WMA11 Full Classroom · 10:06", "url": "videos/p1-1-4.mp4", "local": true, "focus": "Quadratic Equations and the Discriminant", "version": "16933ed3"}, "p1-1-6": {"title": "Simultaneous Equations and Intersections", "provider": "WMA11 Full Classroom · 7:31", "url": "videos/p1-1-6.mp4", "local": true, "focus": "Simultaneous Equations and Intersections", "version": "3478f2fe"}, "p1-1-9": {"title": "Linear and Quadratic Inequalities", "provider": "WMA11 Full Classroom · 7:48", "url": "videos/p1-1-9.mp4", "local": true, "focus": "Linear and Quadratic Inequalities", "version": "17a44dfa"}, "p1-1-7": {"title": "Linear and Quadratic Inequalities", "provider": "WMA11 Full Classroom · 7:48", "url": "videos/p1-1-9.mp4", "local": true, "focus": "Linear and Quadratic Inequalities", "version": "17a44dfa"}, "p1-1-8": {"title": "Shading Graphical Inequalities", "provider": "WMA11 Full Classroom · 7:33", "url": "videos/p1-1-8.mp4", "local": true, "focus": "Shading Graphical Inequalities", "version": "5e59d903"}, "p1-1-11": {"title": "Cubic and Reciprocal Graphs", "provider": "WMA11 Full Classroom · 7:57", "url": "videos/p1-1-11.mp4", "local": true, "focus": "Cubic and Reciprocal Graphs", "version": "f66635dd"}, "p1-1-12": {"title": "Graph Transformations", "provider": "WMA11 Full Classroom · 9:35", "url": "videos/p1-1-12.mp4", "local": true, "focus": "Graph Transformations", "version": "54acaa79"}, "p1-2-1": {"title": "Straight Lines", "provider": "WMA11 Full Classroom · 9:58", "url": "videos/p1-2-1.mp4", "local": true, "focus": "Straight Lines", "version": "f1e7d4d7"}, "p1-2-2": {"title": "Straight Lines", "provider": "WMA11 Full Classroom · 9:58", "url": "videos/p1-2-1.mp4", "local": true, "focus": "Straight Lines", "version": "f1e7d4d7"}, "p1-3-1": {"title": "Non-right-angled Triangles", "provider": "WMA11 Full Classroom · 9:29", "url": "videos/p1-3-1.mp4", "local": true, "focus": "Non-right-angled Triangles", "version": "415fc0a8"}, "p1-3-3": {"title": "Sine, Cosine and Tangent Graphs", "provider": "WMA11 Full Classroom · 8:49", "url": "videos/p1-3-3.mp4", "local": true, "focus": "Sine, Cosine and Tangent Graphs", "version": "a71b1020"}, "p1-3-2": {"title": "Radians, Arc Lengths and Sectors", "provider": "WMA11 Full Classroom · 9:45", "url": "videos/p1-3-2.mp4", "local": true, "focus": "Radians, Arc Lengths and Sectors", "version": "642b0d18"}, "p1-4-1": {"title": "Differentiation, Tangents and Normals", "provider": "WMA11 Full Classroom · 8:14", "url": "videos/p1-4-1.mp4", "local": true, "focus": "Differentiation, Tangents and Normals", "version": "c7a1eed3"}, "p1-4-2": {"title": "Differentiation, Tangents and Normals", "provider": "WMA11 Full Classroom · 8:14", "url": "videos/p1-4-1.mp4", "local": true, "focus": "Differentiation, Tangents and Normals", "version": "c7a1eed3"}, "p1-4-3": {"title": "Differentiation, Tangents and Normals", "provider": "WMA11 Full Classroom · 8:14", "url": "videos/p1-4-1.mp4", "local": true, "focus": "Differentiation, Tangents and Normals", "version": "c7a1eed3"}, "p1-5-1": {"title": "Indefinite Integration and Recovering A Curve", "provider": "WMA11 Full Classroom · 10:15", "url": "videos/p1-5-1.mp4", "local": true, "focus": "Indefinite Integration and Recovering A Curve", "version": "a6a829ed"}, "p1-5-2": {"title": "Indefinite Integration and Recovering A Curve", "provider": "WMA11 Full Classroom · 10:15", "url": "videos/p1-5-1.mp4", "local": true, "focus": "Indefinite Integration and Recovering A Curve", "version": "a6a829ed"}};
   const escape = value => String(value).replace(/[&<>"']/g, char =>
-    ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
-  window.lessonVideo = lessonId => {
-    const video = links[lessonId];
-    if (!video) return "";
-    const materials = video.additional || [];
-    const render = material => '<div class="lesson-video-item"><p>' + escape(material.focus) + '</p>' +
-      (material.local ? '<video controls playsinline preload="none" src="' + escape(material.url) +
-      '?v=classroom" aria-label="' + escape(material.title) + '"><a href="' + escape(material.url) +
-      '">Open the MP4</a></video>' :
-      '<div class="actions"><a class="button" href="' + escape(material.url) +
-      '" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">▶</span> Watch ' +
-      escape(material.title) + '</a></div>') + '<p class="muted">' + escape(material.provider) + '</p></div>';
-    return '<section class="panel lesson-video" aria-label="Video help"><h2 tabindex="-1">Video help</h2>' +
-      render(video) + (materials.length ? '<details><summary>More videos for this lesson</summary>' +
-      materials.map(render).join("") + '</details>' : "") +
-      ([video, ...materials].some(material => !material.local)
-        ? '<p class="muted lesson-video-note">External videos open in a new tab.</p>' : '') + '</section>';
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+  const timeLabel = seconds => {
+    const total = Math.max(0, Math.floor(seconds));
+    return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
   };
+
+  window.lessonVideo = lessonId => {
+    const lesson = videos[lessonId];
+    if (!lesson) return "";
+    const file = escape(lesson.url + "?v=" + lesson.version);
+    return `
+      <section class="panel lesson-video" aria-label="Video help">
+        <h2 tabindex="-1">Video help</h2>
+        <p class="lesson-video-title">${escape(lesson.focus)}</p>
+        <lesson-player role="group" aria-label="${escape(lesson.title)} video player">
+          <div class="lesson-player-stage">
+            <video controls playsinline preload="none" src="${file}" aria-label="${escape(lesson.title)}">
+              <a href="${file}">Open video file</a>
+            </video>
+            <button type="button" class="lesson-player-start" hidden>Play video</button>
+          </div>
+          <div class="lesson-player-controls" hidden>
+            <div class="lesson-player-seek">
+              <span data-current>0:00</span>
+              <input data-seek type="range" min="0" max="1" value="0" step="any" aria-label="Playback position" disabled>
+              <span data-duration>–:––</span>
+            </div>
+            <div class="lesson-player-actions">
+              <button type="button" data-play>Play</button>
+              <button type="button" data-skip="-10" aria-label="Back 10 seconds" disabled>−10s</button>
+              <button type="button" data-skip="10" aria-label="Forward 10 seconds" disabled>+10s</button>
+              <div class="lesson-player-audio">
+                <button type="button" data-mute>Mute</button>
+                <input data-volume type="range" min="0" max="1" value="1" step="0.05" aria-label="Volume" aria-valuetext="100 percent">
+              </div>
+              <select data-speed aria-label="Playback speed">
+                <option value="0.75">0.75×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.25">1.25×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+              </select>
+              <button type="button" data-fullscreen>Full screen</button>
+            </div>
+          </div>
+          <p class="lesson-player-message" role="status" hidden>
+            <span></span> <a href="${file}">Open video file</a>
+          </p>
+        </lesson-player>
+        <p class="muted">${escape(lesson.provider)}</p>
+      </section>`;
+  };
+
+  class LessonPlayer extends HTMLElement {
+    connectedCallback() {
+      if (!this.updateFullscreen) this.setup();
+      this.ownerDocument.addEventListener("fullscreenchange", this.updateFullscreen);
+      this.updateFullscreen();
+    }
+
+    disconnectedCallback() {
+      this.ownerDocument.removeEventListener("fullscreenchange", this.updateFullscreen);
+      this.querySelector("video").pause();
+    }
+
+    setup() {
+      const video = this.querySelector("video");
+      const start = this.querySelector(".lesson-player-start");
+      const play = this.querySelector("[data-play]");
+      const seek = this.querySelector("[data-seek]");
+      const current = this.querySelector("[data-current]");
+      const duration = this.querySelector("[data-duration]");
+      const mute = this.querySelector("[data-mute]");
+      const volume = this.querySelector("[data-volume]");
+      const speed = this.querySelector("[data-speed]");
+      const fullscreen = this.querySelector("[data-fullscreen]");
+      const skip = this.querySelectorAll("[data-skip]");
+      const message = this.querySelector(".lesson-player-message");
+      const report = text => {
+        message.querySelector("span").textContent = text;
+        message.hidden = !text;
+      };
+
+      const syncTime = () => {
+        const ready = Number.isFinite(video.duration) && video.duration > 0;
+        seek.disabled = !ready;
+        skip.forEach(button => { button.disabled = !ready; });
+        current.textContent = timeLabel(video.currentTime);
+        if (!ready) return;
+        duration.textContent = timeLabel(video.duration);
+        seek.max = video.duration;
+        seek.value = video.currentTime;
+        seek.style.setProperty("--position", (video.currentTime / video.duration * 100) + "%");
+        seek.setAttribute("aria-valuetext", current.textContent + " of " + duration.textContent);
+      };
+      const syncPlay = () => {
+        if (!video.paused && this.ownerDocument.activeElement === start) play.focus({ preventScroll: true });
+        start.hidden = !video.paused || (video.currentTime > 0 && !video.ended);
+        start.textContent = video.ended ? "Replay video" : "Play video";
+        play.textContent = video.paused ? "Play" : "Pause";
+      };
+      const togglePlay = async () => {
+        if (!video.paused) {
+          video.pause();
+          return;
+        }
+        report("");
+        try {
+          await video.play();
+        } catch (error) {
+          if (this.isConnected && error.name !== "AbortError") report("This video could not start.");
+        }
+      };
+
+      this.updateFullscreen = () => {
+        fullscreen.textContent = this.ownerDocument.fullscreenElement === this ? "Exit full screen" : "Full screen";
+      };
+      fullscreen.hidden = !this.ownerDocument.fullscreenEnabled && typeof video.webkitEnterFullscreen !== "function";
+      fullscreen.addEventListener("click", async () => {
+        try {
+          if (this.ownerDocument.fullscreenElement === this) {
+            await this.ownerDocument.exitFullscreen();
+          } else if (this.ownerDocument.fullscreenEnabled && this.requestFullscreen) {
+            await this.requestFullscreen();
+          } else if (video.webkitEnterFullscreen) {
+            video.webkitEnterFullscreen();
+          }
+        } catch {
+          report("Full screen is unavailable in this browser.");
+        }
+      });
+
+      for (const target of [start, play, video]) target.addEventListener("click", togglePlay);
+      for (const event of ["play", "pause", "ended", "seeked"]) video.addEventListener(event, syncPlay);
+      for (const event of ["loadedmetadata", "durationchange", "timeupdate"]) video.addEventListener(event, syncTime);
+      seek.addEventListener("input", () => { video.currentTime = Number(seek.value); });
+      skip.forEach(button => button.addEventListener("click", () => {
+        video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + Number(button.dataset.skip)));
+      }));
+      mute.addEventListener("click", () => {
+        if (video.volume === 0) {
+          video.volume = 1;
+          video.muted = false;
+        } else {
+          video.muted = !video.muted;
+        }
+      });
+      volume.addEventListener("input", () => {
+        video.volume = Number(volume.value);
+        video.muted = false;
+      });
+      video.addEventListener("volumechange", () => {
+        const silent = video.muted || video.volume === 0;
+        mute.textContent = silent ? "Unmute" : "Mute";
+        volume.value = silent ? "0" : video.volume;
+        volume.setAttribute("aria-valuetext", Math.round(Number(volume.value) * 100) + " percent");
+      });
+      speed.addEventListener("change", () => { video.playbackRate = Number(speed.value); });
+      video.addEventListener("error", () => report("This video could not load."));
+
+      video.controls = false;
+      this.querySelector(".lesson-player-controls").hidden = false;
+      syncPlay();
+      syncTime();
+    }
+  }
+
+  customElements.define("lesson-player", LessonPlayer);
 })();

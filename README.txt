@@ -1,6 +1,6 @@
 PHYSICS & MATHS STUDENT COURSE
 
-Open index.html to start. Choose Physics, Maths, or both for the 11-day plan. The lessons, animations, practice, worked solutions and exams run on the site. Classroom videos are included. Additional Maths video links need an internet connection.
+Open index.html to start. Choose Physics, Maths, or both for the 11-day plan. The lessons, animations, practice, worked solutions and exams run on the site. The Physics and Maths classroom videos are included.
 
 GITHUB PAGES
 Drag the extracted contents into your repository's Add file > Upload files page.

@@ -1,0 +1,170 @@
+.lesson-video h2 {
+  scroll-margin-top: 1rem;
+}
+
+.lesson-video-title {
+  margin-bottom: .65rem;
+}
+
+lesson-player {
+  display: block;
+  margin-bottom: .6rem;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.lesson-player-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 11px 11px 0 0;
+  background: radial-gradient(ellipse at 50% 100%, var(--surface-2), #090c12 78%);
+}
+
+.lesson-player-stage video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  border-radius: 0;
+  object-fit: contain;
+  background: transparent;
+  cursor: pointer;
+}
+
+lesson-player .lesson-player-start {
+  position: absolute;
+  padding: .65rem 1.1rem;
+  min-height: 48px;
+  gap: .6rem;
+  border-color: var(--violet);
+  border-radius: 8px;
+  background: var(--violet);
+  color: var(--accent-ink, #21173d);
+}
+
+.lesson-player-start::before {
+  width: 0;
+  height: 0;
+  border-block: .34rem solid transparent;
+  border-left: .52rem solid currentColor;
+  content: "";
+}
+
+.lesson-player-controls {
+  padding: .4rem .65rem .65rem;
+  font-size: .875rem;
+}
+
+.lesson-player-seek {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-player-controls input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--violet);
+}
+
+.lesson-player-seek input {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.lesson-player-seek input::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--violet) var(--position, 0%), var(--border) var(--position, 0%));
+}
+
+.lesson-player-seek input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: var(--violet);
+}
+
+.lesson-player-seek input::-moz-range-track {
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--violet) var(--position, 0%), var(--border) var(--position, 0%));
+}
+
+.lesson-player-seek input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--violet);
+}
+
+.lesson-player-seek input:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.lesson-player-actions,
+.lesson-player-audio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .38rem;
+}
+
+.lesson-player-actions button,
+.lesson-player-actions select {
+  min-height: 42px;
+  padding: .3rem .55rem;
+  white-space: nowrap;
+}
+
+.lesson-player-actions [data-play] {
+  min-width: 4.25rem;
+  background: var(--violet);
+  border-color: var(--violet);
+  color: var(--accent-ink, #21173d);
+}
+
+.lesson-player-audio input[type="range"] {
+  width: 4rem;
+}
+
+.lesson-player-actions [data-fullscreen] {
+  margin-left: auto;
+}
+
+lesson-player .lesson-player-message {
+  margin: 0;
+  padding: .55rem .7rem;
+  font-size: .875rem;
+}
+
+lesson-player:fullscreen {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+}
+
+lesson-player:fullscreen .lesson-player-stage {
+  flex: 1;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: #090c12;
+}
