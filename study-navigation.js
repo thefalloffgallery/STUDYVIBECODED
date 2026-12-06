@@ -4,7 +4,7 @@
   const day = query.get("day");
   const mode = query.get("mode");
   const sequence = (query.get("lessons") || "").split(",").filter(id => /^[a-z0-9-]+$/.test(id));
-  const validPlan = /^(?:[1-9]|1[01])$/.test(day || "") && ["both","physics","maths"].includes(mode);
+  const validPlan = /^[1-6]$/.test(day || "") && ["both","physics","maths"].includes(mode);
   const returnUrl = validPlan ? "../index.html#plan/" + mode + "/" + day : null;
   if (returnUrl) {
     const nav = document.querySelector('header nav a[href*="#plan"]');
@@ -28,5 +28,8 @@
       title.focus({preventScroll:true});
     }
   });
-  window.studyNavigation = {fromPlan};
+  function sixDayGroups(days) {
+    return [days.slice(0,2), days.slice(2,4), days.slice(4,6), days.slice(6,8), days.slice(8,9), days.slice(9)];
+  }
+  window.studyNavigation = {fromPlan,sixDayGroups};
 })();

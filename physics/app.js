@@ -34,7 +34,7 @@
     const recent = byId.get(state.recent) || lessons[0];
     return `<section class="hero"><div><p class="eyebrow">AS &amp; A Level · WPH11–WPH16</p><h1>Understand physics.<br>Practise it step by step.</h1>
       <p class="lead">Read a lesson, work through an example, and check your answer with hints when you get stuck.</p>
-      <div class="actions">${link("lesson/" + recent.id, done || state.recent ? "Continue studying" : "Start learning", "button primary")}${student ? '<a class="button" href="../index.html#plan/physics">Follow the 11-day plan</a>' : link("plan", "Follow the Materials plan", "button")}</div></div>
+      <div class="actions">${link("lesson/" + recent.id, done || state.recent ? "Continue studying" : "Start learning", "button primary")}${student ? '<a class="button" href="../index.html#plan/physics">Follow the 6-day plan</a>' : link("plan", "Follow the Materials plan", "button")}</div></div>
       <div class="hero-aside"><h2>Your course progress</h2><p><strong>${done} of ${lessons.length}</strong> lessons completed</p><progress value="${done}" max="${lessons.length}" aria-label="Completed lessons"></progress></div></section>
       <section class="section"><h2>Choose a unit</h2><div class="unit-grid">${units.map(unit => {
         const list = lessons.filter(lesson => lesson.unit === unit.id);
@@ -244,10 +244,17 @@
     panel.querySelector("[data-graph-summary]").textContent = description;
   }
   function plan() {
-    if (student) return header("WPH11", "11-day study plan") +
+    if (student) return header("WPH11", "6-day study plan") +
       '<a class="button primary" href="../index.html#plan/physics">Open the Physics study plan</a>';
-    return header("WPH11 · Materials", "11-day study plan", "Work through the Materials lessons, both practicals, and exam-style questions. Tick each day after reviewing your mistakes.") +
-      `<div class="day-grid">${days.map((day, index) => `<article class="panel day"><p class="eyebrow">Day ${index + 1}</p><h2>${escape(day.title)}</h2><p>${escape(day.work)}</p><div class="resources">${day.ids.map(id => link("lesson/" + id, byId.get(id).title)).join("")}${index >= 9 ? '<a href="notes/chapter-2.pdf#page=16">Materials practice papers (PDF)</a>' : ""}</div><label><input type="checkbox" data-day="${index}" ${state.days[index] ? "checked" : ""}>Day ${index + 1} complete</label></article>`).join("")}</div>`;
+    const schedule = window.studyNavigation.sixDayGroups(days);
+    return header("WPH11 \u00b7 Materials", "6-day study plan") +
+      `<div class="day-grid">${schedule.map((sessions,index) => `<article class="panel day">
+        <p class="eyebrow">Day ${index + 1}</p>
+        ${sessions.map(day => `<section><h2>${escape(day.title)}</h2><p>${escape(day.work)}</p>
+          <div class="resources">${day.ids.map(id => link("lesson/" + id, byId.get(id).title)).join("")}</div></section>`).join("")}
+        ${index === 5 ? '<a href="notes/chapter-2.pdf#page=16">Materials practice papers (PDF)</a>' : ""}
+        <label><input type="checkbox" data-day="sprint-${index}" ${state.days["sprint-" + index] ? "checked" : ""}>Day ${index + 1} complete</label>
+      </article>`).join("")}</div>`;
   }
   function practice(selected) {
     const unit = units.find(item => item.id === selected) || units[0];
@@ -266,9 +273,11 @@
     const [route, id] = (location.hash.slice(1) || "home").split("/");
     document.querySelectorAll("nav a").forEach(anchor => {
       if (anchor.getAttribute("href") === "#" + route ||
+          (route === "watch" && anchor.getAttribute("href") === "../index.html#videos/physics") ||
           (anchor.getAttribute("href") === "#home" && ["lesson","unit"].includes(route))) anchor.setAttribute("aria-current", "page");
       else anchor.removeAttribute("aria-current");
     });
+    if (route === "watch" && byId.has(id) && window.watchLessonVideo?.(main, byId.get(id), lessons, paragraph, "physics")) return;
     if (route === "lesson" && byId.has(id)) {
       state.recent = id; save(); main.innerHTML = lessonPage(byId.get(id));
     } else if (route === "unit" && units.some(unit => unit.id === id)) {

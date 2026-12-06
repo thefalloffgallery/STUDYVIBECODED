@@ -31,7 +31,7 @@
     const recent = byId.get(state.recent) || lessons[0];
     return `<section class="hero"><div><p class="eyebrow">WMA11/01 · PURE MATHEMATICS 1</p><h1>Learn Pure Maths 1.<br>One step at a time.</h1>
       <p class="lead">Read a lesson, work through an example, and check your answer with hints when you get stuck.</p>
-      <div class="actions">${link("lesson/" + recent.id, done || state.recent ? "Continue studying" : "Start learning", "button primary")}${student ? '<a class="button" href="../index.html#plan/maths">Follow the 11-day plan</a>' : link("plan", "Follow the 11-day plan", "button")}</div></div>
+      <div class="actions">${link("lesson/" + recent.id, done || state.recent ? "Continue studying" : "Start learning", "button primary")}${student ? '<a class="button" href="../index.html#plan/maths">Follow the 6-day plan</a>' : link("plan", "Follow the 6-day plan", "button")}</div></div>
       <div class="hero-aside"><h2>Your course progress</h2><p><strong>${done} of ${lessons.length}</strong> lessons completed</p><progress value="${done}" max="${lessons.length}" aria-label="Completed lessons"></progress></div></section>
       <section class="section"><h2>Chapters in textbook order</h2><div class="unit-grid">${book.map((chapter, index) => {
         const completed = chapter.ids.filter(id => state.complete[id]).length;
@@ -111,12 +111,18 @@
         ${student ? "" : progress}</aside></div>`;
   }
   function plan() {
-    if (student) return header("WMA11/01", "11-day study plan") +
+    if (student) return header("WMA11/01", "6-day study plan") +
       '<a class="button primary" href="../index.html#plan/maths">Open the Maths study plan</a>';
-    return header("WMA11/01 · Revision sprint", "11-day study plan", "Build the basics, practise one topic at a time, then sit a full timed paper. Tick each day after reviewing mistakes.") +
-      `<div class="day-grid">${days.map((day, index) => `<article class="panel day"><p class="eyebrow">Day ${index + 1}</p><h2>${escape(day.title)}</h2><p>${escape(day.work)}</p><div class="resources">${day.ids.map(id => link("lesson/" + id, byId.get(id).title)).join("")}${index === 9 ? '<a href="#exam">Past paper and marking</a>' : ""}${index === 10 ? '<a href="#review">My mistake review</a>' : ""}</div>
-      ${day.ids.length ? `<section class="plan-equations"><h3>Equation practice for today</h3>${groups(day.ids.map(id => byId.get(id)))}</section>` : ""}
-      <label><input type="checkbox" data-day="${index}" ${state.days[index] ? "checked" : ""}>Day ${index + 1} complete</label></article>`).join("")}</div>`;
+    const schedule = window.studyNavigation.sixDayGroups(days);
+    return header("WMA11/01 \u00b7 Revision sprint", "6-day study plan") +
+      `<div class="day-grid">${schedule.map((sessions,index) => `<article class="panel day">
+        <p class="eyebrow">Day ${index + 1}</p>
+        ${sessions.map(day => `<section><h2>${escape(day.title)}</h2><p>${escape(day.work)}</p>
+          <div class="resources">${day.ids.map(id => link("lesson/" + id, byId.get(id).title)).join("")}</div></section>`).join("")}
+        ${sessions.some(day => day.ids.length) ? `<section class="plan-equations"><h3>Equation practice for today</h3>${groups(sessions.flatMap(day => day.ids).map(id => byId.get(id)))}</section>` : ""}
+        ${index === 5 ? link("exam", "Past paper and marking") + " " + link("review", "My mistake review") : ""}
+        <label><input type="checkbox" data-day="sprint-${index}" ${state.days["sprint-" + index] ? "checked" : ""}>Day ${index + 1} complete</label>
+      </article>`).join("")}</div>`;
   }
   function practice(selected) {
     const unit = units.find(item => item.id === selected) || units[0];
@@ -160,9 +166,11 @@
     const [route, id] = (location.hash.slice(1) || "home").split("/");
     document.querySelectorAll("nav a").forEach(anchor => {
       if (anchor.getAttribute("href") === "#" + route ||
+          (route === "watch" && anchor.getAttribute("href") === "../index.html#videos/maths") ||
           (anchor.getAttribute("href") === "#home" && ["lesson","chapter","unit"].includes(route))) anchor.setAttribute("aria-current", "page");
       else anchor.removeAttribute("aria-current");
     });
+    if (route === "watch" && byId.has(id) && window.watchLessonVideo?.(main, byId.get(id), lessons, paragraph, "maths")) return;
     if (route === "lesson" && byId.has(id)) {
       state.recent = id; save(); main.innerHTML = lessonPage(byId.get(id));
     } else if (route === "chapter" && book.some(chapter => chapter.id === id)) {

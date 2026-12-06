@@ -56,6 +56,52 @@
       </section>`;
   };
 
+  window.watchLessonVideo = (main, lesson, lessons, paragraph, subject) => {
+    const video = videos[lesson.id];
+    if (!video) return false;
+    const related = lessons.filter(item => videos[item.id]?.url === video.url);
+    const library = "../index.html#videos/" + subject;
+    main.innerHTML = `
+      <a href="${library}" class="crumb">Back to videos</a>
+      <header class="page-head"><h1>${escape(video.title)}</h1></header>
+      <div class="stack watch-lesson">
+        ${window.lessonVideo(lesson.id)}
+        <div class="actions">
+          <button type="button" class="primary" data-start-video-quiz>Start quiz</button>
+          <a class="button" href="#lesson/${escape(lesson.id)}">Read lesson notes</a>
+        </div>
+        <div class="stack" data-video-quizzes hidden>
+          <h2 tabindex="-1">Video quiz</h2>
+          ${related.map(item => `
+            <div class="stack">
+              ${related.length > 1 ? "<h3>" + escape(item.title) + "</h3>" : ""}
+              ${window.lessonExams.render(item, paragraph)}
+            </div>`).join("")}
+          <div><a class="button" href="${library}">Choose another video</a></div>
+        </div>
+      </div>`;
+    const media = main.querySelector("video");
+    const quizzes = main.querySelector("[data-video-quizzes]");
+    const button = main.querySelector("[data-start-video-quiz]");
+    const showQuiz = async () => {
+      if (!quizzes.hidden) return;
+      media.pause();
+      quizzes.hidden = false;
+      button.hidden = true;
+      if (document.fullscreenElement?.contains(media)) {
+        try { await document.exitFullscreen(); } catch {}
+      }
+      if (quizzes.isConnected) {
+        const title = quizzes.querySelector("h2");
+        title.scrollIntoView({block:"start"});
+        title.focus({preventScroll:true});
+      }
+    };
+    media.addEventListener("ended", showQuiz);
+    button.addEventListener("click", showQuiz);
+    return true;
+  };
+
   class LessonPlayer extends HTMLElement {
     connectedCallback() {
       if (!this.updateFullscreen) this.setup();
