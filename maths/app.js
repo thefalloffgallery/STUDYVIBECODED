@@ -29,13 +29,20 @@
   function home() {
     const done = progressCount();
     const recent = byId.get(state.recent) || lessons[0];
+    const currentChapter = window.studyProgress.read("maths").chapter;
+    const recentChapter = book.findIndex(chapter => currentChapter === undefined ? chapter.ids.includes(state.recent) : chapter.id === currentChapter);
+    const resume = recentChapter >= 0 && !book[recentChapter].ids.includes(state.recent)
+      ? link("chapter/" + book[recentChapter].id, "Open current chapter", "button primary")
+      : link("lesson/" + recent.id, done || state.recent ? "Continue studying" : "Start learning", "button primary");
     return `<section class="hero"><div><p class="eyebrow">WMA11/01 · PURE MATHEMATICS 1</p><h1>Learn Pure Maths 1.<br>One step at a time.</h1>
       <p class="lead">Read a lesson, work through an example, and check your answer with hints when you get stuck.</p>
-      <div class="actions">${link("lesson/" + recent.id, done || state.recent ? "Continue studying" : "Start learning", "button primary")}${student ? '<a class="button" href="../index.html#plan/maths">Follow the 6-day plan</a>' : link("plan", "Follow the 6-day plan", "button")}</div></div>
-      <div class="hero-aside"><h2>Your course progress</h2><p><strong>${done} of ${lessons.length}</strong> lessons completed</p><progress value="${done}" max="${lessons.length}" aria-label="Completed lessons"></progress></div></section>
+      <div class="actions">${resume}${student ? '<a class="button" href="../index.html#plan/maths">Follow the 6-day plan</a>' : link("plan", "Follow the 6-day plan", "button")}</div></div>
+      <div class="hero-aside"><h2>Your course progress</h2><p><strong>${done} of ${lessons.length}</strong> lessons completed</p><progress value="${done}" max="${lessons.length}" aria-label="Completed lessons"></progress>
+      ${recentChapter >= 0 ? `<p>Current chapter · ${link("chapter/" + book[recentChapter].id, "Chapter " + (recentChapter + 1) + " · " + book[recentChapter].title)}</p>` : ""}</div></section>
       <section class="section"><h2>Chapters in textbook order</h2><div class="unit-grid">${book.map((chapter, index) => {
         const completed = chapter.ids.filter(id => state.complete[id]).length;
-        return `<a class="unit-card" href="#chapter/${chapter.id}"><span class="code">Chapter ${index + 1}</span><h3>${escape(chapter.title)}</h3><span class="muted">${completed} / ${chapter.ids.length} lessons complete</span></a>`;
+        const current = index === recentChapter;
+        return `<a class="unit-card" href="#chapter/${chapter.id}" ${current ? 'data-current-chapter' : ""}><span class="code">Chapter ${index + 1}</span><h3>${escape(chapter.title)}</h3><span class="muted">${completed} / ${chapter.ids.length} lessons complete${current ? " · Current chapter" : ""}</span></a>`;
       }).join("")}</div></section>
       <section class="section"><h2>Study resources</h2><div class="resources">${link("formulas", "Equation practice and formula library")}${link("coach", "Problem coach")}${link("exam", student ? "Practice exam and marking" : "Past paper and marking")}${resources.slice(3).map(item => `<a href="${escape(item.url)}">${escape(item.title)}</a>`).join("")}</div></section>`;
   }
@@ -44,7 +51,8 @@
       `<div class="lesson-grid">${lessons.filter(lesson => lesson.unit === unit.id).map(lessonLink).join("")}</div>`;
   }
   function chapterPage(chapter) {
-    return link("home", "All chapters", "crumb") + header(chapter.id.replace("-", " "), chapter.title) +
+    const completed = chapter.ids.filter(id => state.complete[id]).length;
+    return link("home", "All chapters", "crumb") + header("Chapter " + (book.indexOf(chapter) + 1), chapter.title, completed + " / " + chapter.ids.length + " lessons complete") +
       `<div class="lesson-grid">${chapter.ids.map(id => lessonLink(byId.get(id))).join("")}</div>`;
   }
   function checkCard(lesson, kind = "core") {
@@ -95,7 +103,7 @@
     const toolbar = student
       ? '<div class="exam-jump lesson-toolbar"><button type="button" data-video-jump>Video help</button><button type="button" class="primary" data-exam-jump>Lesson exam</button></div>'
       : '<div class="exam-jump"><button type="button" data-video-jump>Video help</button><button type="button" data-equation-jump>Start equation practice</button><button type="button" data-working-jump>Show exam-style working</button><button type="button" data-exam-jump>Go to lesson exam</button></div>';
-    return '<div class="lesson-breadcrumbs">' + link("chapter/" + chapter.id, chapter.title, "crumb") + backLink + '</div>' +
+    return '<div class="lesson-breadcrumbs">' + link("chapter/" + chapter.id, "Chapter " + (book.indexOf(chapter) + 1) + " · " + chapter.title, "crumb") + backLink + '</div>' +
       header("WMA11/01 · " + lesson.id.replace("p1-", "").replace("-", "."), lesson.title) + toolbar +
       `<div class="lesson-layout"><div class="stack"><section class="panel"><h2>Learn the idea</h2>${lesson.teach.map(text => `<p>${paragraph(text)}</p>`).join("")}</section>
         ${lesson.example?.length
@@ -170,8 +178,9 @@
           (anchor.getAttribute("href") === "#home" && ["lesson","chapter","unit"].includes(route))) anchor.setAttribute("aria-current", "page");
       else anchor.removeAttribute("aria-current");
     });
-    if (route === "watch" && byId.has(id) && window.watchLessonVideo?.(main, byId.get(id), lessons, paragraph, "maths")) return;
+    if (route === "watch" && byId.has(id) && window.watchLessonVideo?.(main, byId.get(id), lessons, paragraph)) return;
     if (route === "lesson" && byId.has(id)) {
+      window.studyProgress.recordChapter("maths", book.find(chapter => chapter.ids.includes(id))?.id ?? null);
       state.recent = id; save(); main.innerHTML = lessonPage(byId.get(id));
     } else if (route === "chapter" && book.some(chapter => chapter.id === id)) {
       main.innerHTML = chapterPage(book.find(chapter => chapter.id === id));

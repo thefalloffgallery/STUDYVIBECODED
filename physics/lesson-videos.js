@@ -2,6 +2,10 @@
   "use strict";
 
   const videos = {"velocity-and-acceleration": {"title": "Velocity and Acceleration", "provider": "WPH11 Full Classroom · 8:11", "url": "videos/velocity-and-acceleration.mp4", "local": true, "focus": "1A.1 · Velocity and acceleration", "version": "8e59dc2b"}, "motion-graphs": {"title": "Motion Graphs", "provider": "WPH11 Full Classroom · 8:31", "url": "videos/motion-graphs.mp4", "local": true, "focus": "1A.2 · Motion graphs", "version": "0dde5f73"}, "adding-forces": {"title": "Adding Forces", "provider": "WPH11 Full Classroom · 7:24", "url": "videos/adding-forces.mp4", "local": true, "focus": "1A.3 · Adding forces", "version": "c6d88ec0"}, "moments": {"title": "Moments", "provider": "WPH11 Full Classroom · 8:01", "url": "videos/moments.mp4", "local": true, "focus": "1A.4 · Moments", "version": "e8ccc931"}, "newton-s-laws-of-motion": {"title": "Newton’s Laws of Motion", "provider": "WPH11 Full Classroom · 7:54", "url": "videos/newton-s-laws-of-motion.mp4", "local": true, "focus": "1A.5 · Newton’s laws of motion", "version": "7126d1c8"}, "kinematics-equations": {"title": "Kinematics Equations", "provider": "WPH11 Full Classroom · 8:16", "url": "videos/kinematics-equations.mp4", "local": true, "focus": "1A.6 · Kinematics equations", "version": "98556c17"}, "resolving-vectors": {"title": "Resolving Vectors", "provider": "WPH11 Full Classroom · 8:00", "url": "videos/resolving-vectors.mp4", "local": true, "focus": "1A.7 · Resolving vectors", "version": "926c5236"}, "projectiles": {"title": "Projectiles", "provider": "WPH11 Full Classroom · 9:04", "url": "videos/projectiles.mp4", "local": true, "focus": "1A.8 · Projectiles", "version": "a75d1506"}, "gravitational-potential-and-kinetic-energies": {"title": "Gravitational Potential and Kinetic Energies", "provider": "WPH11 Full Classroom · 8:28", "url": "videos/gravitational-potential-and-kinetic-energies.mp4", "local": true, "focus": "1B.1 · Gravitational potential and kinetic energies", "version": "babf3c1b"}, "work-and-power": {"title": "Work and Power", "provider": "WPH11 Full Classroom · 7:38", "url": "videos/work-and-power.mp4", "local": true, "focus": "1B.2 · Work and power", "version": "1d37e5b8"}, "momentum": {"title": "Momentum", "provider": "WPH11 Full Classroom · 7:24", "url": "videos/momentum.mp4", "local": true, "focus": "1C.1 · Momentum", "version": "da79ee23"}, "conservation-of-linear-momentum": {"title": "Conservation of Linear Momentum", "provider": "WPH11 Full Classroom · 7:40", "url": "videos/conservation-of-linear-momentum.mp4", "local": true, "focus": "1C.2 · Conservation of linear momentum", "version": "a56a95ba"}, "fluids-density-and-upthrust": {"title": "Fluids, Density and Upthrust", "provider": "WPH11 Full Classroom · 7:27", "url": "videos/fluids-density-and-upthrust.mp4", "local": true, "focus": "2A.1 · Fluids, density and upthrust", "version": "3fbd4de5"}, "fluid-movement": {"title": "Fluid Movement", "provider": "WPH11 Full Classroom · 7:01", "url": "videos/fluid-movement.mp4", "local": true, "focus": "2A.2 · Fluid movement", "version": "81ac7c8b"}, "viscosity": {"title": "Viscosity", "provider": "WPH11 Full Classroom · 7:23", "url": "videos/viscosity.mp4", "local": true, "focus": "2A.3 · Viscosity", "version": "28f5b802"}, "terminal-velocity": {"title": "Terminal Velocity", "provider": "WPH11 Full Classroom · 8:19", "url": "videos/terminal-velocity.mp4", "local": true, "focus": "2A.4 · Terminal velocity", "version": "7e274241"}, "hooke-s-law": {"title": "Hooke’s Law", "provider": "WPH11 Full Classroom · 8:02", "url": "videos/hooke-s-law.mp4", "local": true, "focus": "2B.1 · Hooke’s law", "version": "16165232"}, "stress-strain-and-the-young-modulus": {"title": "Stress, Strain and the Young Modulus", "provider": "WPH11 Full Classroom · 8:05", "url": "videos/stress-strain-and-the-young-modulus.mp4", "local": true, "focus": "2B.2 · Stress, strain and the Young modulus", "version": "65512bbe"}, "stress-strain-graphs": {"title": "Stress–strain Graphs", "provider": "WPH11 Full Classroom · 8:06", "url": "videos/stress-strain-graphs.mp4", "local": true, "focus": "2B.3 · Stress–strain graphs", "version": "1589a1fe"}};
+  const chapters = [{"id": "mechanics", "title": "Mechanics", "number": 1, "sections": [{"title": "1A Motion", "ids": ["velocity-and-acceleration", "motion-graphs", "adding-forces", "moments", "newton-s-laws-of-motion", "kinematics-equations", "resolving-vectors", "projectiles"]}, {"title": "1B Energy", "ids": ["gravitational-potential-and-kinetic-energies", "work-and-power"]}, {"title": "1C Momentum", "ids": ["momentum", "conservation-of-linear-momentum"]}]}, {"id": "materials", "title": "Materials", "number": 2, "sections": [{"title": "2A Fluids", "ids": ["fluids-density-and-upthrust", "fluid-movement", "viscosity", "terminal-velocity"]}, {"title": "2B Solid Material Properties", "ids": ["hooke-s-law", "stress-strain-and-the-young-modulus", "stress-strain-graphs"]}]}];
+  const subject = "physics";
+  window.lessonChapters = chapters;
+  const chapterFor = id => chapters.find(chapter => chapter.sections.some(section => section.ids.includes(id)));
   const escape = value => String(value).replace(/[&<>"']/g, char =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
   const timeLabel = seconds => {
@@ -19,7 +23,8 @@
         <p class="lesson-video-title">${escape(lesson.focus)}</p>
         <lesson-player role="group" aria-label="${escape(lesson.title)} video player">
           <div class="lesson-player-stage">
-            <video controls playsinline preload="none" src="${file}" aria-label="${escape(lesson.title)}">
+            <video controls playsinline preload="none" src="${file}" data-video-file="${escape(lesson.url)}"
+              data-video-chapter="${escape(chapterFor(lessonId)?.id ?? "")}" aria-label="${escape(lesson.title)}">
               <a href="${file}">Open video file</a>
             </video>
             <button type="button" class="lesson-player-start" hidden>Play video</button>
@@ -56,14 +61,19 @@
       </section>`;
   };
 
-  window.watchLessonVideo = (main, lesson, lessons, paragraph, subject) => {
+  window.watchLessonVideo = (main, lesson, lessons, paragraph) => {
     const video = videos[lesson.id];
     if (!video) return false;
     const related = lessons.filter(item => videos[item.id]?.url === video.url);
+    const chapter = chapterFor(lesson.id);
+    window.studyProgress.recordVideo(subject, video.url, chapter?.id ?? null);
     const library = "../index.html#videos/" + subject;
     main.innerHTML = `
       <a href="${library}" class="crumb">Back to videos</a>
-      <header class="page-head"><h1>${escape(video.title)}</h1></header>
+      <header class="page-head">
+        ${chapter ? '<p class="eyebrow">Chapter ' + chapter.number + ' · ' + escape(chapter.title) + '</p>' : ''}
+        <h1>${escape(video.title)}</h1>
+      </header>
       <div class="stack watch-lesson">
         ${window.lessonVideo(lesson.id)}
         <div class="actions">
@@ -208,6 +218,8 @@
       });
       speed.addEventListener("change", () => { video.playbackRate = Number(speed.value); });
       video.addEventListener("error", () => report("This video could not load."));
+      video.addEventListener("play", () => window.studyProgress.recordVideo(subject, video.dataset.videoFile, video.dataset.videoChapter));
+      video.addEventListener("ended", () => window.studyProgress.recordVideo(subject, video.dataset.videoFile, video.dataset.videoChapter, true));
 
       video.controls = false;
       this.querySelector(".lesson-player-controls").hidden = false;

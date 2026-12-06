@@ -121,7 +121,13 @@
   }
   function videos(requested) {
     const subject = requested === "maths" ? "maths" : "physics";
-    const groups = window.videoLibrary[subject];
+    const chapters = window.videoLibrary[subject];
+    const progress = window.studyProgress.read(subject);
+    const lastLesson = progress.chapter === undefined ? window.studyProgress.lastLesson(subject) : "";
+    const recentChapter = chapters.find(chapter => chapter.sections.some(section =>
+      section.videos.some(video => video.file === progress.recent)));
+    const recentVideo = recentChapter?.sections.flatMap(section => section.videos).find(video => video.file === progress.recent);
+    const playerLink = video => subject + "/index.html#watch/" + video.id;
     return `<header class="page-head"><h1>Videos</h1>
       <p class="lead">Choose a lesson video. Its quiz opens when the video ends.</p></header>
       <nav class="mode-tabs coverage-tabs" aria-label="Video subject">
@@ -129,10 +135,23 @@
       </nav>
       <div class="stack video-library" data-video-library="${subject}">
         <h2>${subject === "physics" ? "WPH11 Mechanics and Materials" : "WMA11 Pure Mathematics 1"}</h2>
-        ${groups.map(group => `<section class="panel video-unit"><h3>${group.title}</h3>
-          <ul>${group.videos.map(video => `<li><a class="lesson-link" href="${subject}/index.html#watch/${video.id}">
-            <span>${video.title}</span><small>${video.duration}</small>
-          </a></li>`).join("")}</ul></section>`).join("")}
+        ${recentVideo ? `<div class="panel video-resume"><p>Last opened video · Chapter ${recentChapter.number} · ${recentChapter.title}</p>
+          <a href="${playerLink(recentVideo)}">${recentVideo.title}</a></div>` : ""}
+        ${chapters.map(chapter => {
+          const all = chapter.sections.flatMap(section => section.videos);
+          const watched = all.filter(video => progress.watched?.[video.file]).length;
+          const current = chapter.id === progress.chapter || chapter.sections.some(section => section.ids.includes(lastLesson));
+          return `<section class="panel video-chapter" ${current ? 'data-current-chapter' : ""}>
+            <div class="video-chapter-heading">
+              <h3>Chapter ${chapter.number} · ${chapter.title}</h3>
+              <span class="muted">${watched} / ${all.length} watched${current ? " · Current chapter" : ""}</span>
+            </div>
+            ${chapter.sections.map(section => `<div class="video-unit">${subject === "physics" ? "<h4>" + section.title + "</h4>" : ""}
+              <ul>${section.videos.map(video => `<li><a class="lesson-link" href="${playerLink(video)}">
+                <span>${video.title}</span><small>${progress.watched?.[video.file] ? "Watched · " : ""}${video.duration}</small>
+              </a></li>`).join("")}</ul></div>`).join("")}
+          </section>`;
+        }).join("")}
       </div>`;
   }
   function timeLabel(start, elapsed, minutes) {

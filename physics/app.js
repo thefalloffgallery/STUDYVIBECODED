@@ -1,6 +1,7 @@
 (() => {
   "use strict";
   const { units, lessons, days, resources, book } = window.physicsCourse;
+  const chapters = window.lessonChapters;
   const main = document.querySelector("main");
   const student = document.body.hasAttribute("data-student");
   const graphInk = student ? "#e5ece8" : "#202020";
@@ -28,14 +29,33 @@
   const formula = value => `<div class="formula">${math(value)}</div>`;
   const header = (code, title, caption = "") => `<header class="page-head"><div class="eyebrow">${escape(code)}</div><h1>${escape(title)}</h1>${caption ? `<p class="lead">${escape(caption)}</p>` : ""}</header>`;
   const progressCount = () => lessons.filter(lesson => state.complete[lesson.id]).length;
+  const chapterFor = id => chapters.find(chapter => chapter.sections.some(section => section.ids.includes(id)));
+  const bookSection = group => `<section class="book-section"><h2>${escape(group.title)}</h2>
+    <div class="lesson-grid">${group.ids.map(id => lessonLink(byId.get(id))).join("")}</div></section>`;
 
   function home() {
     const done = progressCount();
     const recent = byId.get(state.recent) || lessons[0];
+    const currentChapterId = window.studyProgress.read("physics").chapter;
+    const lastLessonChapter = chapterFor(state.recent);
+    const recentChapter = currentChapterId === undefined ? lastLessonChapter
+      : chapters.find(chapter => chapter.id === currentChapterId);
+    const resume = recentChapter && (!state.recent || (lastLessonChapter && lastLessonChapter !== recentChapter))
+      ? link("chapter/" + recentChapter.id, "Open current chapter", "button primary")
+      : link("lesson/" + recent.id, done || state.recent ? "Continue studying" : "Start learning", "button primary");
     return `<section class="hero"><div><p class="eyebrow">AS &amp; A Level · WPH11–WPH16</p><h1>Understand physics.<br>Practise it step by step.</h1>
       <p class="lead">Read a lesson, work through an example, and check your answer with hints when you get stuck.</p>
-      <div class="actions">${link("lesson/" + recent.id, done || state.recent ? "Continue studying" : "Start learning", "button primary")}${student ? '<a class="button" href="../index.html#plan/physics">Follow the 6-day plan</a>' : link("plan", "Follow the Materials plan", "button")}</div></div>
-      <div class="hero-aside"><h2>Your course progress</h2><p><strong>${done} of ${lessons.length}</strong> lessons completed</p><progress value="${done}" max="${lessons.length}" aria-label="Completed lessons"></progress></div></section>
+      <div class="actions">${resume}${student ? '<a class="button" href="../index.html#plan/physics">Follow the 6-day plan</a>' : link("plan", "Follow the Materials plan", "button")}</div></div>
+      <div class="hero-aside"><h2>Your course progress</h2><p><strong>${done} of ${lessons.length}</strong> lessons completed</p><progress value="${done}" max="${lessons.length}" aria-label="Completed lessons"></progress>
+      ${recentChapter ? `<p>Current chapter · ${link("chapter/" + recentChapter.id, "Chapter " + recentChapter.number + " · " + recentChapter.title)}</p>` : ""}</div></section>
+      <section class="section"><h2>WPH11 chapters</h2><div class="unit-grid">${chapters.map(chapter => {
+        const ids = chapter.sections.flatMap(section => section.ids);
+        const completed = ids.filter(id => state.complete[id]).length;
+        const current = chapter === recentChapter;
+        return `<a class="unit-card" href="#chapter/${chapter.id}" ${current ? 'data-current-chapter' : ""}>
+          <span class="code">Chapter ${chapter.number}</span><h3>${escape(chapter.title)}</h3>
+          <span class="muted">${completed} / ${ids.length} lessons complete${current ? " · Current chapter" : ""}</span></a>`;
+      }).join("")}</div></section>
       <section class="section"><h2>Choose a unit</h2><div class="unit-grid">${units.map(unit => {
         const list = lessons.filter(lesson => lesson.unit === unit.id);
         const completed = list.filter(lesson => state.complete[lesson.id]).length;
@@ -45,12 +65,17 @@
   }
   function unitPage(unit) {
     if (unit.id === "WPH11") {
-      return link("home", "All units", "crumb") + header(unit.id, unit.title, unit.desc) + book.map(group =>
-        `<section class="book-section"><h2>${escape(group.title)}</h2><div class="lesson-grid">${group.ids.map(id => lessonLink(byId.get(id))).join("")}</div></section>`
-      ).join("");
+      return link("home", "All units", "crumb") + header(unit.id, unit.title, unit.desc) + book.map(bookSection).join("");
     }
     return link("home", "All units", "crumb") + header(unit.id, unit.title, unit.desc) +
       `<div class="lesson-grid">${lessons.filter(lesson => lesson.unit === unit.id).map(lessonLink).join("")}</div>`;
+  }
+  function chapterPage(chapter) {
+    const ids = chapter.sections.flatMap(section => section.ids);
+    const completed = ids.filter(id => state.complete[id]).length;
+    return link("home", "All chapters", "crumb") +
+      header("WPH11 · Chapter " + chapter.number, chapter.title, completed + " / " + ids.length + " lessons complete") +
+      chapter.sections.map(bookSection).join("");
   }
   function checkCard(lesson) {
     if (!lesson.check) return "";
@@ -66,6 +91,9 @@
   }
   function lessonPage(lesson) {
     const unit = units.find(item => item.id === lesson.unit);
+    const chapter = chapterFor(lesson.id);
+    const breadcrumb = chapter ? link("chapter/" + chapter.id, "Chapter " + chapter.number + " · " + chapter.title, "crumb")
+      : link("unit/" + unit.id, unit.title, "crumb");
     const siblings = unit.id === "WPH11" ? book.flatMap(group => group.ids.map(id => byId.get(id))) :
       lessons.filter(item => item.unit === unit.id);
     const today = student ? window.studyNavigation?.fromPlan(lesson.id) : null;
@@ -75,7 +103,7 @@
     const nextAction = next ? link("lesson/" + next.id, today ? "Next in today’s plan" : "Next lesson", "button")
       : today ? "" : link("unit/" + unit.id, "Back to unit", "button");
     const notes = student ? studentNotes(lesson) : window.physicsNotebook.render(lesson, paragraph, escape, lesson.lab ? labCard(lesson.lab) : "");
-    return `<div class="physics-lesson"><div class="lesson-breadcrumbs">${link("unit/" + unit.id, unit.title, "crumb")}${backLink}</div>${notes}
+    return `<div class="physics-lesson"><div class="lesson-breadcrumbs">${breadcrumb}${backLink}</div>${notes}
         ${student ? "" : (window.lessonVideo?.(lesson.id) || "")}
         ${window.lessonExams.render(lesson, paragraph)}
         <div class="physics-lesson-controls actions"><button type="button" data-complete="${lesson.id}" aria-pressed="${Boolean(state.complete[lesson.id])}">${state.complete[lesson.id] ? "Mark as unfinished" : "Mark complete"}</button>${nextAction}${back}</div></div>`;
@@ -274,12 +302,16 @@
     document.querySelectorAll("nav a").forEach(anchor => {
       if (anchor.getAttribute("href") === "#" + route ||
           (route === "watch" && anchor.getAttribute("href") === "../index.html#videos/physics") ||
-          (anchor.getAttribute("href") === "#home" && ["lesson","unit"].includes(route))) anchor.setAttribute("aria-current", "page");
+          (anchor.getAttribute("href") === "#home" && ["lesson","chapter","unit"].includes(route))) anchor.setAttribute("aria-current", "page");
       else anchor.removeAttribute("aria-current");
     });
-    if (route === "watch" && byId.has(id) && window.watchLessonVideo?.(main, byId.get(id), lessons, paragraph, "physics")) return;
+    if (route === "watch" && byId.has(id) && window.watchLessonVideo?.(main, byId.get(id), lessons, paragraph)) return;
     if (route === "lesson" && byId.has(id)) {
+      const chapter = chapterFor(id);
+      if (chapter) window.studyProgress.recordChapter("physics", chapter.id);
       state.recent = id; save(); main.innerHTML = lessonPage(byId.get(id));
+    } else if (route === "chapter" && chapters.some(chapter => chapter.id === id)) {
+      main.innerHTML = chapterPage(chapters.find(chapter => chapter.id === id));
     } else if (route === "unit" && units.some(unit => unit.id === id)) {
       main.innerHTML = unitPage(units.find(unit => unit.id === id));
     } else if (route === "plan") main.innerHTML = plan();
